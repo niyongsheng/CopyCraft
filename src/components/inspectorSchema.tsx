@@ -10,15 +10,11 @@ import {
   Sparkles,
   Type,
 } from 'lucide-react';
-import {
-  FONT_GROUP_KEYS,
-  FONT_LABEL_KEYS,
-  WEIGHT_LABEL_KEYS,
-  type I18nKey,
-} from '../i18n';
+import { WEIGHT_LABEL_KEYS, type I18nKey } from '../i18n';
 import { useT } from '../i18n/useT';
+import { useFontGroups } from '../hooks/useFontGroups';
 import { isGeneratedSheet } from '../lib/constants';
-import { FONTS, FONT_WEIGHTS } from '../lib/fonts';
+import { FONT_WEIGHTS } from '../lib/fonts';
 import type { SheetMeta, SheetSettings } from '../types';
 import { ColorRow, Section, SelectRow, SliderRow, TextRow, ToggleRow } from './controls';
 import { GridStylePicker } from './GridIcon';
@@ -179,23 +175,6 @@ const FONT_WEIGHT_OPTIONS = FONT_WEIGHTS.map((weight) => ({
   label: WEIGHT_LABEL_KEYS[weight.value],
 }));
 
-const FONT_GROUPS: { label: I18nKey; options: { value: string; label: I18nKey }[] }[] = [
-  {
-    label: FONT_GROUP_KEYS['中文'],
-    options: FONTS.filter((font) => font.group === '中文').map((font) => ({
-      value: font.id,
-      label: FONT_LABEL_KEYS[font.id],
-    })),
-  },
-  {
-    label: FONT_GROUP_KEYS['英文'],
-    options: FONTS.filter((font) => font.group === '英文').map((font) => ({
-      value: font.id,
-      label: FONT_LABEL_KEYS[font.id],
-    })),
-  },
-];
-
 const NAME_CARD: CardDef = {
   label: 'card.nameStroke',
   icon: Sparkles,
@@ -276,6 +255,7 @@ const LAYOUT_CARD: CardDef = {
       label: 'ctl.fontWeight',
       options: FONT_WEIGHT_OPTIONS,
     },
+    { kind: 'toggle', key: 'fontItalic', label: 'ctl.fontItalic' },
     {
       kind: 'toggle',
       key: 'showPinyin',
@@ -561,6 +541,27 @@ export function InspectorCards({
   );
 }
 
+/** 字体下拉：内置分组 + 自定义字体分组（没有自定义字体时不显示后者）。 */
+function FontRow({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const t = useT();
+  const groups = useFontGroups();
+  return (
+    <SelectRow
+      label={t('ctl.font')}
+      value={value}
+      options={[]}
+      groups={groups}
+      onChange={onChange}
+    />
+  );
+}
+
 function ControlRow({
   control,
   ctx,
@@ -624,17 +625,8 @@ function ControlRow({
       );
     case 'font':
       return (
-        <SelectRow
-          label={t('ctl.font')}
+        <FontRow
           value={settings.fontId}
-          options={[]}
-          groups={FONT_GROUPS.map((group) => ({
-            label: t(group.label),
-            options: group.options.map((option) => ({
-              value: option.value,
-              label: t(option.label),
-            })),
-          }))}
           onChange={(value) => onChange('fontId', value)}
         />
       );

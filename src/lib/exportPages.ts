@@ -1,5 +1,6 @@
 import html2canvas from 'html2canvas';
 import { tGlobal } from '../i18n';
+import { customFontFaceCss, customFontsReady } from './customFonts';
 
 const CAPTURE_SCALE = 2;
 
@@ -131,12 +132,36 @@ async function rasterizeGridBackgrounds(
 }
 
 /**
+ * html2canvas clones the document into an iframe, so fonts registered only
+ * through the FontFace API do not follow it. Inject data: URL @font-face
+ * rules for the session (CSP font-src allows data:, not blob:) and return a
+ * cleanup function.
+ */
+async function injectCustomFontFaces(): Promise<() => void> {
+  await customFontsReady();
+  const { css, families } = await customFontFaceCss();
+  if (!css) return () => {};
+  const style = document.createElement('style');
+  style.dataset.copycraftCustomFonts = 'true';
+  style.textContent = css;
+  document.head.append(style);
+  await Promise.all(
+    families.map((family) =>
+      document.fonts.load('16px "' + family + '"').catch(() => []),
+    ),
+  );
+  await document.fonts.ready;
+  return () => style.remove();
+}
+
+/**
  * Capture every A4 page as a high-resolution image, encoding each canvas with
  * `encode` so callers only pay for the representation they need.
  */
 async function capturePageImages<T>(
   encode: (canvas: HTMLCanvasElement) => Promise<T>,
 ): Promise<T[]> {
+  const removeCustomFontFaces = await injectCustomFontFaces();
   await document.fonts.ready;
 
   const pageElements = Array.from(
@@ -182,6 +207,7 @@ async function capturePageImages<T>(
     return pages;
   } finally {
     restoreGrids();
+    removeCustomFontFaces();
     pageElements.forEach((page, index) => {
       page.style.boxShadow = previousStyles[index]?.boxShadow ?? '';
       page.style.borderRadius = previousStyles[index]?.borderRadius ?? '';

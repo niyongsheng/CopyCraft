@@ -14,6 +14,7 @@ export function NameBadge({ name, settings }: { name: string; settings: SheetSet
         className="name-badge-chars"
         style={{
           fontFamily: fontStack(settings.fontId),
+          fontStyle: settings.fontItalic ? 'italic' : 'normal',
           color: settings.inkColor,
         }}
       >

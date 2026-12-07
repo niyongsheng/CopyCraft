@@ -62,6 +62,8 @@ export interface SheetSettings {
   offsetX: number;
   fontId: string;
   fontWeight: number;
+  /** 斜体开关：作用于所有使用字帖字体的文字。 */
+  fontItalic: boolean;
   gridStyle: GridStyleId;
   gridSize: number;
   /* colors */

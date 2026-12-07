@@ -10,6 +10,7 @@ const {
   screen,
   nativeTheme,
   net,
+  session,
 } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -753,6 +754,11 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     applyAboutPanelOptions();
+    // 自定义字体：放行 Local Font Access（用户主动选择系统字体时才会请求），
+    // 其余权限一律拒绝；剪贴板写入是激活码复制按钮需要的。
+    session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+      callback(permission === 'local-fonts' || permission === 'clipboard-sanitized-write');
+    });
     let licenseStatus = null;
     try {
       licenseManager = createLicense({ userDataDir: app.getPath('userData') });

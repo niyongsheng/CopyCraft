@@ -97,6 +97,8 @@ interface AppState {
   setLanguage: (language: Language) => void;
   setSettingsOpen: (open: boolean) => void;
   setPresetOpen: (open: boolean) => void;
+  /** 自定义字体被删除或加载失败时，把引用它的字帖回落到楷体。 */
+  resetFontId: (fontId: string) => void;
   applyPreset: (preset: SheetPreset) => void;
   applyWorkbook: (preset: WorkbookPreset) => void;
   exitWorkbook: () => void;
@@ -186,6 +188,18 @@ export const useApp = create<AppState>()(
       setSettingsOpen: (open) => set({ settingsOpen: open }),
 
       setPresetOpen: (open) => set({ presetOpen: open }),
+
+      resetFontId: (fontId) =>
+        set((state) => {
+          const next = { ...state.settingsByType };
+          let changed = false;
+          for (const key of Object.keys(next) as SheetType[]) {
+            if (next[key].fontId !== fontId) continue;
+            next[key] = { ...next[key], fontId: 'kaiti' };
+            changed = true;
+          }
+          return changed ? { settingsByType: next } : {};
+        }),
 
       applyPreset: (preset) =>
         set((state) => {

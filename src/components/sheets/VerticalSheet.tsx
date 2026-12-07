@@ -30,6 +30,7 @@ export function VerticalSheet({
                 fontFamily: fontStack(settings.fontId),
                 fontSize: model.fontPx,
                 fontWeight: settings.fontWeight,
+                fontStyle: settings.fontItalic ? 'italic' : 'normal',
                 color: settings.traceColor,
                 transform: `translate(${settings.offsetX * 0.35}px, ${settings.offset * 0.35}px)`,
               };

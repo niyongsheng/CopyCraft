@@ -695,7 +695,7 @@ function buildFourLineModel(
 
   const layout = fourLineLayout(settings);
   const gap = layout.cellW * (type === 'pinyin' ? 0.35 : 0.6);
-  const fontCss = `${settings.fontWeight} ${layout.charPx}px ${fontStack(settings.fontId)}`;
+  const fontCss = `${settings.fontItalic ? 'italic ' : ''}${settings.fontWeight} ${layout.charPx}px ${fontStack(settings.fontId)}`;
   const paragraph = type === 'englishParagraph';
   const rawLines = content.split('\n').map((l) => l.trimEnd());
   const rows: FourLineRowModel[] = [];

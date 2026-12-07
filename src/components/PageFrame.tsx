@@ -34,6 +34,7 @@ export function PageFrame({
               fontFamily: fontStack(settings.fontId),
               fontSize: titleSize,
               fontWeight: Math.min(600, Math.max(400, settings.fontWeight)),
+              fontStyle: settings.fontItalic ? 'italic' : 'normal',
               color: settings.inkColor,
             }}
           >
