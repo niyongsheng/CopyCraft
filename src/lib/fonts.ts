@@ -1,3 +1,5 @@
+import { getCustomFont } from './customFonts';
+
 export interface FontDef {
   id: string;
   label: string;
@@ -50,8 +52,16 @@ export const FONTS: FontDef[] = [
   },
 ];
 
+/**
+ * 内置字体 → 自定义字体 → 楷体兜底。
+ * 自定义字体在尾部接上内置默认栈，缺字时仍能正常显示。
+ */
 export function fontStack(id: string): string {
-  return FONTS.find((f) => f.id === id)?.stack ?? FONTS[0].stack;
+  const builtin = FONTS.find((f) => f.id === id);
+  if (builtin) return builtin.stack;
+  const custom = getCustomFont(id);
+  if (custom) return `"${custom.family}", ${FONTS[0].stack}`;
+  return FONTS[0].stack;
 }
 
 export const FONT_WEIGHTS = [

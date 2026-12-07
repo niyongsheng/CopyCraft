@@ -1,0 +1,144 @@
+/* Copycraft — 自定义字体（设置弹窗分区）。 */
+
+.custom-fonts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.custom-fonts-file {
+  display: none;
+}
+
+.custom-fonts-system {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+}
+
+.custom-fonts-search {
+  width: 100%;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.custom-fonts-system-list {
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.custom-fonts-system-list button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.custom-fonts-system-list button:hover:not(:disabled) {
+  background: var(--card-inset);
+  color: var(--text);
+}
+
+.custom-fonts-system-list button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.custom-fonts-url {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.custom-fonts-url .license-input {
+  flex: 1;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.custom-fonts-url .btn {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+}
+
+.custom-fonts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.custom-fonts-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+}
+
+.custom-fonts-item.is-error {
+  border-color: rgba(255, 155, 149, 0.4);
+}
+
+.custom-fonts-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.custom-fonts-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--card-inset);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.custom-fonts-error {
+  flex: none;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ff9b95;
+  font-size: 10px;
+}
+
+.custom-fonts-rename {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ── Light theme ────────────────────────────────────────────── */
+
+[data-theme='light'] .custom-fonts-item.is-error {
+  border-color: rgba(201, 42, 42, 0.35);
+}
+
+[data-theme='light'] .custom-fonts-error {
+  color: #c92a2a;
+}

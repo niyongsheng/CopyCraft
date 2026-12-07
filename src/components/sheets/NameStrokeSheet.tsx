@@ -36,6 +36,7 @@ export function NameStrokeSheet({
               lineHeight: 1,
               fontFamily: font,
               fontWeight: settings.fontWeight,
+              fontStyle: settings.fontItalic ? 'italic' : 'normal',
               color: cell.kind === 'repeat' ? settings.traceColor : settings.inkColor,
               transform: `translate(${settings.offsetX}px, ${settings.offset}px)`,
             }

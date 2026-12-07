@@ -39,6 +39,7 @@ export function ExpressionSheet({
                     fontFamily: font,
                     fontSize: model.fontPx,
                     fontWeight: settings.fontWeight,
+                    fontStyle: settings.fontItalic ? 'italic' : 'normal',
                     color: settings.inkColor,
                   }}
                 >
@@ -52,6 +53,7 @@ export function ExpressionSheet({
                     style={{
                       fontFamily: font,
                       fontSize: model.fontPx,
+                      fontStyle: settings.fontItalic ? 'italic' : 'normal',
                       color: settings.traceColor,
                     }}
                   >

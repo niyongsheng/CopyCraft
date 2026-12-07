@@ -312,6 +312,7 @@ const baseSettings: SheetSettings = {
   offsetX: 0,
   fontId: 'kaiti',
   fontWeight: 400,
+  fontItalic: false,
   gridStyle: 'tian',
   gridSize: 32,
   borderColor: '#e5484d',

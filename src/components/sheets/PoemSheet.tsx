@@ -64,6 +64,7 @@ export function PoemSheet({
                       fontFamily: font,
                       fontSize: model.cellSize * 0.76,
                       fontWeight: settings.fontWeight,
+                      fontStyle: settings.fontItalic ? 'italic' : 'normal',
                       color: settings.inkColor,
                     }}
                   >
@@ -114,6 +115,7 @@ export function PoemSheet({
                         fontFamily: font,
                         fontSize: model.cellSize * 0.76,
                         fontWeight: settings.fontWeight,
+                        fontStyle: settings.fontItalic ? 'italic' : 'normal',
                         color: settings.inkColor,
                       }}
                     >
@@ -129,7 +131,7 @@ export function PoemSheet({
       {model.showNotes && model.notes.length > 0 && (
         <div
           className="poem-notes"
-          style={{ fontFamily: font, color: settings.inkColor }}
+          style={{ fontFamily: font, fontStyle: settings.fontItalic ? 'italic' : 'normal', color: settings.inkColor }}
         >
           {model.notes.map((note, index) => (
             <div key={index}>

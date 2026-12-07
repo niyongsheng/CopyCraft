@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useSheetModel } from '../../hooks/useSheetModel';
+import { customFontsReady, useCustomFontVersion } from '../../lib/customFonts';
 import { SHEET_LABEL_KEYS, type I18nKey } from '../../i18n';
 import { useT } from '../../i18n/useT';
 import {
@@ -47,6 +48,7 @@ export function SheetStage() {
   const showInspector = useApp((s) => s.showInspector);
   const toggleInspector = useApp((s) => s.toggleInspector);
   const { model, stroke } = useSheetModel();
+  const fontVersion = useCustomFontVersion();
 
   const workbookSheets = useMemo(() => {
     if (!workbook) return null;
@@ -61,7 +63,7 @@ export function SheetStage() {
         model: buildSheetModel(section.type, sectionSettings, section.content, seed),
       };
     });
-  }, [workbook, seed]);
+  }, [workbook, seed, fontVersion]);
 
   const desktopLicense = isDesktop();
   const chromium = isChromiumBrowser();
@@ -168,6 +170,7 @@ export function SheetStage() {
   const exportPdf = async () => {
     if (exportKind) return;
     if (!(await ensureCanExport('pdf'))) return;
+    await customFontsReady();
     setExportMenu(false);
     setExportKind('pdf');
     const desktop = window.desktop;
@@ -201,6 +204,7 @@ export function SheetStage() {
   /** 打印当前字帖：桌面版走主进程打印并计入试用次数，网页版走浏览器打印窗口。 */
   const printSheet = async () => {
     if (exportKind) return;
+    await customFontsReady();
     setExportMenu(false);
 
     const desktop = window.desktop;
@@ -232,6 +236,7 @@ export function SheetStage() {
   const exportDocx = async () => {
     if (exportKind) return;
     if (!(await ensureCanExport('docx'))) return;
+    await customFontsReady();
     setExportMenu(false);
     setExportKind('docx');
     setToast(t('toast.wordGenerating'));

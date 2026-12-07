@@ -34,6 +34,7 @@ export function GridSheet({
           lineHeight: 1,
           fontFamily: font,
           fontWeight: settings.fontWeight,
+          fontStyle: settings.fontItalic ? 'italic' : 'normal',
           color: word || !cell.model ? settings.traceColor : settings.inkColor,
           transform: `translate(${settings.offsetX}px, ${settings.offset}px)`,
         };

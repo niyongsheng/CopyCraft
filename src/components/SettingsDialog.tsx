@@ -20,6 +20,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { CustomFontsSection } from './CustomFontsSection';
 import { LicenseDialog } from './LicenseDialog';
 import { PrivacyDialog } from './PrivacyDialog';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
@@ -348,6 +349,8 @@ export function SettingsDialog() {
             </div>
             <p className="settings-hint">{t('settings.themeNote')}</p>
           </section>
+
+          <CustomFontsSection />
 
           {desktop && (
             <section className="settings-section">
