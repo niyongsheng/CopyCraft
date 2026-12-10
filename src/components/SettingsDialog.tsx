@@ -18,8 +18,10 @@ import {
   Scale,
   ShieldCheck,
   Sun,
+  Users,
   X,
 } from 'lucide-react';
+import { DesktopDownloadMenu } from './DesktopDownloadMenu';
 import { LicenseDialog } from './LicenseDialog';
 import { PrivacyDialog } from './PrivacyDialog';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
@@ -33,7 +35,7 @@ import {
 import { copyText } from '../lib/clipboard';
 import { formatFingerprint, formatLicenseDate } from '../lib/license';
 import { isDesktop } from '../lib/platform';
-import { MANUAL_DOWNLOAD_URL, REPO_URL } from '../lib/updates';
+import { MANUAL_DOWNLOAD_URL, QQ_GROUP_URL, REPO_URL } from '../lib/updates';
 import { APP_VERSION } from '../lib/version';
 import { useApp } from '../store/useApp';
 import {
@@ -538,6 +540,17 @@ export function SettingsDialog() {
                   <Github size={13} />
                   GitHub
                 </a>
+                <a
+                  className="btn btn-ghost about-qq"
+                  href={QQ_GROUP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t('settings.qqGroupTitle')}
+                >
+                  <Users size={13} />
+                  {t('settings.qqGroup')}
+                </a>
+                {!desktop && <DesktopDownloadMenu variant="about" />}
                 {desktop && (
                   <button
                     type="button"

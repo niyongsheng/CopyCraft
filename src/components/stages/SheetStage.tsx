@@ -26,6 +26,7 @@ import { downloadBlob, exportFileName } from '../../lib/download';
 import { buildSheetModel, pageCountOf } from '../../lib/model';
 import { isChromiumBrowser, isDesktop } from '../../lib/platform';
 import { useApp } from '../../store/useApp';
+import { DesktopDownloadMenu } from '../DesktopDownloadMenu';
 import {
   selectTrialBlocked,
   selectTrialRemainingCount,
@@ -440,6 +441,12 @@ export function SheetStage() {
                   </button>
                   {!chromium && (
                     <p className="export-hint">{t('stage.browserHint')}</p>
+                  )}
+                  {!desktopLicense && (
+                    <DesktopDownloadMenu
+                      variant="export"
+                      onNavigate={() => setExportMenu(false)}
+                    />
                   )}
                 </div>
               </>

@@ -516,6 +516,7 @@
 
 .about-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
@@ -525,8 +526,8 @@
 }
 
 .about-meta {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: 150px;
 }
 
 .about-name {
@@ -548,11 +549,16 @@
 .about-actions {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  margin-left: auto;
 }
 
-.about-github {
+.about-github,
+.about-desktop,
+.about-qq {
   text-decoration: none;
 }
 
@@ -751,10 +757,6 @@
 }
 
 @media (max-width: 560px) {
-  .about-card {
-    flex-wrap: wrap;
-  }
-
   .about-actions {
     width: 100%;
     justify-content: flex-end;
@@ -1298,6 +1300,28 @@
 
 [data-theme='light'] .export-menu button:hover {
   background: rgba(16, 95, 255, 0.08);
+}
+
+[data-theme='light'] .export-desktop {
+  color: #1f2937;
+}
+
+[data-theme='light'] .export-desktop:hover {
+  background: rgba(16, 95, 255, 0.08);
+}
+
+[data-theme='light'] .desktop-download-menu {
+  color: #1f2937;
+}
+
+[data-theme='light'] .desktop-download-menu a:hover {
+  background: rgba(16, 95, 255, 0.08);
+}
+
+[data-theme='light'] .desktop-download.is-about .desktop-download-menu {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
 }
 
 [data-theme='light'] .export-overlay {

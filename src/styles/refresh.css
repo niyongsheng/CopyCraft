@@ -708,6 +708,131 @@
   line-height: 1.5;
 }
 
+/* Web-only desktop download entry (export menu + settings About). */
+.desktop-download {
+  position: relative;
+}
+
+.desktop-download.is-export {
+  width: 100%;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.export-desktop {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #e7edf7;
+  text-align: left;
+}
+
+.export-desktop:hover {
+  background: rgba(16, 95, 255, 0.12);
+}
+
+.export-desktop > svg:first-child {
+  flex: none;
+  color: var(--primary-2);
+}
+
+.export-desktop span {
+  min-width: 0;
+}
+
+.export-desktop strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.export-desktop small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.desktop-download-chevron,
+.export-menu .desktop-download-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.desktop-download-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.desktop-download-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  color: #e7edf7;
+}
+
+.desktop-download-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: inherit;
+  font-size: 11.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.desktop-download-menu a:hover {
+  background: rgba(16, 95, 255, 0.12);
+}
+
+.desktop-download-menu a > svg:first-child {
+  flex: none;
+  color: var(--primary-2);
+}
+
+.desktop-download-menu a > svg:last-child {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* Inline submenu inside the export dropdown. */
+.desktop-download.is-export .desktop-download-menu {
+  padding: 0 0 4px 38px;
+}
+
+.desktop-download.is-export .desktop-download-menu a {
+  padding: 7px 8px;
+}
+
+/* Popover in the settings About card (opens upward). */
+.desktop-download.is-about {
+  display: inline-flex;
+}
+
+.desktop-download.is-about .desktop-download-menu {
+  position: absolute;
+  z-index: 90;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 200px;
+  padding: 6px;
+  background: #131a26;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
 .menu-backdrop {
   position: fixed;
   inset: 0;

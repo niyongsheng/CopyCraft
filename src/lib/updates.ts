@@ -4,6 +4,10 @@ export const REPO_URL = `https://github.com/${REPO}`;
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
 export const MANUAL_DOWNLOAD_URL =
   'https://pan.baidu.com/s/13Fdi5URwlZdvJKHMmYfZIg?pwd=58f7';
+/** Baidu Netdisk extraction code, derived from the download URL above. */
+export const MANUAL_DOWNLOAD_CODE =
+  new URL(MANUAL_DOWNLOAD_URL).searchParams.get('pwd') ?? '';
+export const QQ_GROUP_URL = 'https://qm.qq.com/q/wD9foEDw76';
 
 export interface UpdateCheckResult {
   current: string;
