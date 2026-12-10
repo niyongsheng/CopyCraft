@@ -43,6 +43,8 @@ npm install
 npm run dev          # Web: http://localhost:5178
 npm run dev:desktop  # Electron + Vite HMR
 npm run test:license # Activation / trial unit tests
+npm run license:keygen # Generate the Ed25519 license keypair (private key stays local)
+npm run license:gen -- machine-fingerprint # Sign an activation code
 npm run build:web    # Static site, output to dist/
 npm run dist:mac     # macOS dmg / pkg / zip
 npm run dist:win     # Windows NSIS / portable

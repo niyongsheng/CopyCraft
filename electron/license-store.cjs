@@ -34,7 +34,7 @@ function unixNow() {
   return Math.floor(Date.now() / 1000);
 }
 
-function blankState(fingerprint) {
+function blankState(fingerprint, trialKey) {
   return {
     version: STATE_VERSION,
     machineFingerprint: fingerprint,
@@ -42,7 +42,7 @@ function blankState(fingerprint) {
     activatedAt: null,
     trialUsed: 0,
     trialStartedAt: null,
-    trialSig: core.signTrial(fingerprint, 0, null),
+    trialSig: core.signTrial(trialKey, fingerprint, 0, null),
   };
 }
 
@@ -60,17 +60,19 @@ function isValidState(state) {
   );
 }
 
-function isActivated(state, fingerprint) {
-  return (
-    typeof state.activationCode === 'string' &&
-    core.constantTimeEq(state.activationCode, core.codeFor(fingerprint))
-  );
+function isActivated(state, fingerprint, publicKey) {
+  if (typeof state.activationCode !== 'string' || !publicKey) return false;
+  try {
+    return core.verifyActivationCode(publicKey, fingerprint, state.activationCode);
+  } catch {
+    return false;
+  }
 }
 
-function trialSignatureValid(state, fingerprint) {
+function trialSignatureValid(state, fingerprint, trialKey) {
   return core.constantTimeEq(
     state.trialSig,
-    core.signTrial(fingerprint, state.trialUsed, state.trialStartedAt),
+    core.signTrial(trialKey, fingerprint, state.trialUsed, state.trialStartedAt),
   );
 }
 
@@ -79,7 +81,7 @@ function trialSignatureValid(state, fingerprint) {
  * 记录 = `{ fingerprint, trialUsed, trialStartedAt, sig }`；
  * 签名无效或指纹不符 → 视为无记录（降级为纯状态文件计数）。
  */
-function createFileShadow(shadowPath) {
+function createFileShadow(shadowPath, trialKey) {
   return {
     read(fingerprint) {
       try {
@@ -96,6 +98,7 @@ function createFileShadow(shadowPath) {
           return null;
         }
         const expected = core.signShadow(
+          trialKey,
           fingerprint,
           record.trialUsed,
           record.trialStartedAt,
@@ -115,7 +118,7 @@ function createFileShadow(shadowPath) {
           fingerprint,
           trialUsed: used,
           trialStartedAt: startedAt,
-          sig: core.signShadow(fingerprint, used, startedAt),
+          sig: core.signShadow(trialKey, fingerprint, used, startedAt),
         };
         fs.writeFileSync(shadowPath, JSON.stringify(record), { mode: 0o600 });
       } catch {
@@ -126,15 +129,23 @@ function createFileShadow(shadowPath) {
 }
 
 class LicenseStore {
-  constructor({ statePath, fingerprint, readShadow, writeShadow, now } = {}) {
+  constructor({ statePath, fingerprint, publicKey, trialKey, readShadow, writeShadow, now } = {}) {
     if (typeof statePath !== 'string' || !statePath) {
       throw new Error('LicenseStore 缺少 statePath');
     }
     if (typeof fingerprint !== 'string' || !fingerprint) {
       throw new Error('LicenseStore 缺少 fingerprint');
     }
+    if (!publicKey) {
+      throw new Error('LicenseStore 缺少 publicKey');
+    }
+    if (!Buffer.isBuffer(trialKey) || trialKey.length < 16) {
+      throw new Error('LicenseStore 缺少 trialKey');
+    }
     this.statePath = statePath;
     this.fingerprint = fingerprint;
+    this.publicKey = core.publicKeyFrom(publicKey);
+    this.trialKey = trialKey;
     this.readShadow = typeof readShadow === 'function' ? readShadow : () => null;
     this.writeShadow = typeof writeShadow === 'function' ? writeShadow : () => {};
     this.now = typeof now === 'function' ? now : unixNow;
@@ -143,9 +154,10 @@ class LicenseStore {
   /** 服务启动：对齐指纹 → 验签 → 与影子合并 → 未激活用户首次起算试用（幂等）。 */
   init() {
     const state = this._reconcile();
-    if (!isActivated(state, this.fingerprint) && state.trialStartedAt == null) {
+    if (!isActivated(state, this.fingerprint, this.publicKey) && state.trialStartedAt == null) {
       state.trialStartedAt = this.now();
       state.trialSig = core.signTrial(
+        this.trialKey,
         this.fingerprint,
         state.trialUsed,
         state.trialStartedAt,
@@ -170,14 +182,17 @@ class LicenseStore {
     const state = this._reconcile();
     let code;
     try {
-      code = core.normalizeToken(rawCode);
+      code = core.normalizeActivationCode(rawCode);
     } catch (error) {
+      if (core.looksLikeLegacyCode(rawCode)) {
+        throw new core.LicenseError('legacy_code', t('license.legacyCode'));
+      }
       throw new core.LicenseError(
         'invalid_format',
         t('license.invalidFormat', { error: error.message }),
       );
     }
-    if (!core.constantTimeEq(code, core.codeFor(this.fingerprint))) {
+    if (!core.verifyActivationCode(this.publicKey, this.fingerprint, code)) {
       throw new core.LicenseError('invalid_code', t('license.invalidCode'));
     }
     state.activationCode = code;
@@ -214,11 +229,12 @@ class LicenseStore {
    */
   recordExport() {
     const state = this._ensureTrialStarted(this._reconcile());
-    if (isActivated(state, this.fingerprint) || state.trialUsed >= TRIAL_LIMIT) {
+    if (isActivated(state, this.fingerprint, this.publicKey) || state.trialUsed >= TRIAL_LIMIT) {
       return { recorded: false, status: this._statusOf(state) };
     }
     state.trialUsed += 1;
     state.trialSig = core.signTrial(
+      this.trialKey,
       this.fingerprint,
       state.trialUsed,
       state.trialStartedAt,
@@ -262,17 +278,17 @@ class LicenseStore {
     let state = this._readState();
     let dirty = false;
     if (state === null) {
-      state = blankState(this.fingerprint);
+      state = blankState(this.fingerprint, this.trialKey);
       dirty = true;
     } else if (state.machineFingerprint !== this.fingerprint) {
       // 指纹已变：存储的激活码与试用记录都不再属于本机。
-      state = blankState(this.fingerprint);
+      state = blankState(this.fingerprint, this.trialKey);
       dirty = true;
-    } else if (!trialSignatureValid(state, this.fingerprint)) {
+    } else if (!trialSignatureValid(state, this.fingerprint, this.trialKey)) {
       // 签名失效 = 状态文件被手改：丢弃次数与开始时间，交给影子恢复。
       state.trialUsed = 0;
       state.trialStartedAt = null;
-      state.trialSig = core.signTrial(this.fingerprint, 0, null);
+      state.trialSig = core.signTrial(this.trialKey, this.fingerprint, 0, null);
       dirty = true;
     }
 
@@ -286,7 +302,7 @@ class LicenseStore {
       if (used !== state.trialUsed || startedAt !== state.trialStartedAt) {
         state.trialUsed = used;
         state.trialStartedAt = startedAt;
-        state.trialSig = core.signTrial(this.fingerprint, used, startedAt);
+        state.trialSig = core.signTrial(this.trialKey, this.fingerprint, used, startedAt);
         dirty = true;
       }
     }
@@ -297,9 +313,10 @@ class LicenseStore {
 
   /** 防御：运行中被删状态文件等导致开始时间缺失，当场起算并同步影子。 */
   _ensureTrialStarted(state) {
-    if (!isActivated(state, this.fingerprint) && state.trialStartedAt == null) {
+    if (!isActivated(state, this.fingerprint, this.publicKey) && state.trialStartedAt == null) {
       state.trialStartedAt = this.now();
       state.trialSig = core.signTrial(
+        this.trialKey,
         this.fingerprint,
         state.trialUsed,
         state.trialStartedAt,
@@ -311,9 +328,14 @@ class LicenseStore {
   }
 
   _statusOf(state) {
-    const activated = isActivated(state, this.fingerprint);
+    const activated = isActivated(state, this.fingerprint, this.publicKey);
+    const legacyActivation =
+      !activated &&
+      typeof state.activationCode === 'string' &&
+      core.looksLikeLegacyCode(state.activationCode);
     return {
       activated,
+      legacyActivation,
       machineFingerprint: this.fingerprint,
       trialUsed: state.trialUsed,
       trialLimit: TRIAL_LIMIT,

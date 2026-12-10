@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -20,17 +21,31 @@ const OTHER_FP = core.fingerprintOf('other-machine');
 const T0 = 1_700_000_000;
 const DAY = 86_400;
 
+/** 测试用 Ed25519 密钥对；私钥只存在于测试进程内。 */
+const TEST_KEYS = crypto.generateKeyPairSync('ed25519');
+const OTHER_KEYS = crypto.generateKeyPairSync('ed25519');
+const TEST_PUBLIC_KEY = TEST_KEYS.publicKey;
+const TEST_PRIVATE_KEY = TEST_KEYS.privateKey;
+/** 本机试用签名密钥（真实环境由 userData/trial.key 随机生成）。 */
+const TEST_TRIAL_KEY = Buffer.alloc(32, 7);
+
+function activationCode(fingerprint = TEST_FP, privateKey = TEST_PRIVATE_KEY) {
+  return core.activationCodeFor(fingerprint, privateKey);
+}
+
 function makeEnv({ fingerprint = TEST_FP, now = T0, withShadow = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copycraft-license-test-'));
   const statePath = path.join(dir, 'license.json');
   const shadowPath = path.join(dir, 'shadow.json');
-  const shadow = createFileShadow(shadowPath);
+  const shadow = createFileShadow(shadowPath, TEST_TRIAL_KEY);
   let clock = now;
 
   const build = (fp) =>
     new LicenseStore({
       statePath,
       fingerprint: fp,
+      publicKey: TEST_PUBLIC_KEY,
+      trialKey: TEST_TRIAL_KEY,
       readShadow: withShadow ? (value) => shadow.read(value) : () => null,
       writeShadow: withShadow
         ? (value, used, startedAt) => shadow.write(value, used, startedAt)
@@ -54,31 +69,67 @@ function makeEnv({ fingerprint = TEST_FP, now = T0, withShadow = true } = {}) {
   };
 }
 
-test('指纹与激活码定长、确定性且区分机器', () => {
+test('指纹定长、确定性且区分机器', () => {
   const fp = core.fingerprintOf('machine-a');
   assert.equal(fp.length, 25);
   assert.equal(fp, core.fingerprintOf('machine-a'));
   assert.notEqual(fp, core.fingerprintOf('machine-b'));
   assert.match(fp, /^[0-9A-HJKMNP-TV-Z]{25}$/);
-
-  const code = core.codeFor(fp);
-  assert.equal(code.length, 25);
-  assert.equal(code, core.codeFor(fp));
-  assert.notEqual(code, core.codeFor(core.fingerprintOf('machine-b')));
 });
 
-test('归一化容错错字、大小写与分组', () => {
-  assert.equal(core.normalizeToken('O'.repeat(25)), '0'.repeat(25));
-  assert.equal(core.normalizeToken('I'.repeat(25)), '1'.repeat(25));
-  assert.equal(core.normalizeToken('L'.repeat(25)), '1'.repeat(25));
-  assert.equal(core.normalizeToken('U'.repeat(25)), 'V'.repeat(25));
+test('Ed25519 激活码定长、确定性且区分指纹', () => {
+  const fp = core.fingerprintOf('machine-a');
+  const code = activationCode(fp);
+
+  assert.equal(code.length, core.ACTIVATION_CHARS);
+  assert.equal(core.ACTIVATION_CHARS, 105);
+  assert.match(
+    code,
+    new RegExp(`^${core.ACTIVATION_PREFIX}[0-9A-HJKMNP-TV-Z]{${core.SIGNATURE_CHARS}}$`),
+  );
+  assert.equal(code, activationCode(fp));
+  assert.notEqual(code, activationCode(core.fingerprintOf('machine-b')));
+  assert.equal(core.verifyActivationCode(TEST_PUBLIC_KEY, fp, code), true);
+  assert.equal(core.verifyActivationCode(TEST_PUBLIC_KEY, fp, code.toLowerCase()), true);
+  assert.equal(core.verifyActivationCode(OTHER_KEYS.publicKey, fp, code), false);
+});
+
+test('归一化容错错字、大小写、分组与换行', () => {
+  assert.equal(core.normalizeFingerprint('O'.repeat(25)), '0'.repeat(25));
+  assert.equal(core.normalizeFingerprint('I'.repeat(25)), '1'.repeat(25));
+  assert.equal(core.normalizeFingerprint('L'.repeat(25)), '1'.repeat(25));
+  assert.equal(core.normalizeFingerprint('U'.repeat(25)), 'V'.repeat(25));
 
   const fp = core.fingerprintOf('machine-x');
-  assert.equal(core.normalizeToken(core.formatGrouped(fp).toLowerCase()), fp);
+  assert.equal(core.normalizeFingerprint(core.formatGrouped(fp).toLowerCase()), fp);
 
-  assert.throws(() => core.normalizeToken('@'.repeat(25)), /非法字符/);
-  assert.throws(() => core.normalizeToken('12345'), /长度/);
-  assert.throws(() => core.normalizeToken(''), /不能为空/);
+  const code = activationCode(fp);
+  const pasted = `${core.formatGroupedLines(code.toLowerCase())}\n`;
+  assert.equal(core.normalizeActivationCode(pasted), code);
+
+  assert.throws(() => core.normalizeFingerprint('@'.repeat(25)), /非法字符/);
+  assert.throws(() => core.normalizeFingerprint('12345'), /长度/);
+  assert.throws(() => core.normalizeFingerprint(''), /不能为空/);
+  assert.throws(() => core.normalizeActivationCode(code.slice(0, -1)), /长度/);
+  assert.throws(() => core.normalizeActivationCode(code.replace(/^C2/, 'C3')), /长度/);
+});
+
+test('旧版 25 位激活码被识别并拒绝', () => {
+  const legacy = '0'.repeat(25);
+  assert.equal(core.looksLikeLegacyCode(legacy), true);
+  assert.equal(core.looksLikeLegacyCode(activationCode()), false);
+  assert.throws(() => core.normalizeActivationCode(legacy), /旧版/);
+
+  const env = makeEnv({ withShadow: false });
+  try {
+    env.store.init();
+    assert.throws(
+      () => env.store.activate(legacy),
+      (error) => error.code === 'legacy_code',
+    );
+  } finally {
+    env.cleanup();
+  }
 });
 
 test('常数时间比较', () => {
@@ -94,6 +145,7 @@ test('首次 init 起算 14 天试用且幂等', (t) => {
   env.store.init();
   let status = env.store.status();
   assert.equal(status.activated, false);
+  assert.equal(status.legacyActivation, false);
   assert.equal(status.trialUsed, 0);
   assert.equal(status.trialLimit, TRIAL_LIMIT);
   assert.equal(status.trialStartedAt, T0);
@@ -155,14 +207,15 @@ test('满 14 天后拒绝导出（边界为 >= 到期时间）', (t) => {
   assert.equal(check.reason, 'expired');
 });
 
-test('激活码激活后无限导出且计数不变', (t) => {
+test('Ed25519 激活码激活后无限导出且计数不变', (t) => {
   const env = makeEnv();
   t.after(env.cleanup);
   env.store.init();
 
-  const code = core.formatGrouped(core.codeFor(TEST_FP)).toLowerCase();
+  const code = core.formatGroupedLines(activationCode()).toLowerCase();
   const activated = env.store.activate(code);
   assert.equal(activated.activated, true);
+  assert.equal(activated.legacyActivation, false);
 
   assert.equal(env.store.checkExport().allowed, true);
   const recorded = env.store.recordExport();
@@ -174,15 +227,31 @@ test('激活码激活后无限导出且计数不变', (t) => {
   assert.equal(reopened.status().activated, true);
 });
 
-test('错误激活码与格式错误被拒绝', (t) => {
+test('错误激活码、篡改签名与格式错误被拒绝', (t) => {
   const env = makeEnv();
   t.after(env.cleanup);
   env.store.init();
 
+  // 其他指纹的激活码
   assert.throws(
-    () => env.store.activate(core.codeFor(OTHER_FP)),
+    () => env.store.activate(activationCode(OTHER_FP)),
     (error) => error.code === 'invalid_code',
   );
+  // 其他私钥签发的激活码
+  assert.throws(
+    () => env.store.activate(activationCode(TEST_FP, OTHER_KEYS.privateKey)),
+    (error) => error.code === 'invalid_code',
+  );
+  // 篡改签名中间字符
+  const valid = activationCode();
+  const index = Math.floor(valid.length / 2);
+  const replacement = valid[index] === '0' ? '1' : '0';
+  const tampered = `${valid.slice(0, index)}${replacement}${valid.slice(index + 1)}`;
+  assert.throws(
+    () => env.store.activate(tampered),
+    (error) => error.code === 'invalid_code',
+  );
+  // 格式错误
   assert.throws(
     () => env.store.activate('abc'),
     (error) => error.code === 'invalid_format',
@@ -195,7 +264,7 @@ test('指纹漂移清空激活与试用（换机 / 整库拷贝）', (t) => {
   t.after(env.cleanup);
   env.store.init();
   env.store.recordExport();
-  env.store.activate(core.codeFor(TEST_FP));
+  env.store.activate(activationCode());
 
   const other = env.reopen(OTHER_FP);
   other.init();
@@ -204,6 +273,27 @@ test('指纹漂移清空激活与试用（换机 / 整库拷贝）', (t) => {
   assert.equal(status.trialUsed, 0);
   assert.equal(status.trialStartedAt, T0);
   assert.equal(status.machineFingerprint, OTHER_FP);
+});
+
+test('状态文件保留旧版激活码时标记 legacyActivation', (t) => {
+  const env = makeEnv({ withShadow: false });
+  t.after(env.cleanup);
+  env.store.init();
+
+  const legacy = {
+    version: 1,
+    machineFingerprint: TEST_FP,
+    activationCode: '0'.repeat(25),
+    activatedAt: T0,
+    trialUsed: 0,
+    trialStartedAt: T0,
+    trialSig: core.signTrial(TEST_TRIAL_KEY, TEST_FP, 0, T0),
+  };
+  fs.writeFileSync(env.statePath, JSON.stringify(legacy));
+
+  const status = env.store.status();
+  assert.equal(status.activated, false);
+  assert.equal(status.legacyActivation, true);
 });
 
 test('手改状态文件中的次数会因签名失效而重置（无影子时）', (t) => {
@@ -276,7 +366,7 @@ test('影子与状态合并：次数取 max、开始时间取 min', (t) => {
     activatedAt: null,
     trialUsed: 1,
     trialStartedAt: T0 + 100,
-    trialSig: core.signTrial(TEST_FP, 1, T0 + 100),
+    trialSig: core.signTrial(TEST_TRIAL_KEY, TEST_FP, 1, T0 + 100),
   };
   fs.writeFileSync(env.statePath, JSON.stringify(forged));
 
@@ -288,7 +378,7 @@ test('影子与状态合并：次数取 max、开始时间取 min', (t) => {
 test('文件影子读写往返与指纹隔离', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'copycraft-shadow-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const shadow = createFileShadow(path.join(dir, 'shadow.json'));
+  const shadow = createFileShadow(path.join(dir, 'shadow.json'), TEST_TRIAL_KEY);
 
   assert.equal(shadow.read(TEST_FP), null);
   shadow.write(TEST_FP, 3, T0);

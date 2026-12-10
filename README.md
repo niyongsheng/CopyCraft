@@ -43,6 +43,8 @@ npm install
 npm run dev          # Web: http://localhost:5178
 npm run dev:desktop  # Electron + Vite HMR
 npm run test:license # 激活 / 试用单元测试
+npm run license:keygen # 生成 Ed25519 激活密钥对（私钥只保存在本地）
+npm run license:gen -- 机器指纹 # 用私钥签发激活码
 npm run build:web    # 静态站点，输出 dist/
 npm run dist:mac     # macOS dmg / pkg / zip
 npm run dist:win     # Windows NSIS / portable

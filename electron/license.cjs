@@ -5,6 +5,7 @@
  * 不依赖 electron 模块（userDataDir 由 main.cjs 传入），便于脚本与单测复用。
  */
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -84,7 +85,7 @@ function parseRegNumber(text) {
 }
 
 /** Windows 注册表影子存储（读写失败静默）。 */
-function createRegistryShadow() {
+function createRegistryShadow(trialKey) {
   return {
     read(fingerprint) {
       const out = tryExec('reg', ['query', WIN_SHADOW_KEY]);
@@ -106,7 +107,7 @@ function createRegistryShadow() {
       ) {
         return null;
       }
-      return core.constantTimeEq(sig, core.signShadow(fingerprint, used, startedAt))
+      return core.constantTimeEq(sig, core.signShadow(trialKey, fingerprint, used, startedAt))
         ? { used, startedAt }
         : null;
     },
@@ -115,7 +116,7 @@ function createRegistryShadow() {
         ['fingerprint', fingerprint, 'REG_SZ'],
         ['trialUsed', String(used), 'REG_DWORD'],
         ['trialStartedAt', `0x${startedAt.toString(16)}`, 'REG_QWORD'],
-        ['sig', core.signShadow(fingerprint, used, startedAt), 'REG_SZ'],
+        ['sig', core.signShadow(trialKey, fingerprint, used, startedAt), 'REG_SZ'],
       ];
       for (const [name, value, type] of entries) {
         const out = tryExec('reg', [
@@ -133,6 +134,34 @@ function createRegistryShadow() {
       }
     },
   };
+}
+
+/**
+ * 本机试用密钥：首次启动随机生成，写入 userData/trial.key（0600）。
+ * 它不是产品授权密钥，不随安装包分发；仅用于给试用次数 / 开始时间签名。
+ * 文件丢失时重新生成，旧试用签名随之失效（视为一次重装，试用可能重置）。
+ */
+function loadOrCreateTrialKey(userDataDir) {
+  const file = path.join(userDataDir, 'trial.key');
+  try {
+    const existing = fs.readFileSync(file);
+    if (existing.length >= 32) return existing;
+  } catch {
+    /* 首次启动或文件不可读：下面重新生成 */
+  }
+  const key = crypto.randomBytes(32);
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+    fs.writeFileSync(file, key, { mode: 0o600 });
+  } catch (error) {
+    console.error('[copycraft] failed to persist trial key:', error);
+  }
+  try {
+    fs.chmodSync(file, 0o600);
+  } catch {
+    /* Windows 上 chmod 语义有限 */
+  }
+  return key;
 }
 
 /** 平台影子路径（文件实现）。 */
@@ -153,6 +182,8 @@ function defaultShadowPath(platform = process.platform) {
  *   now?: () => number,
  *   machineUid?: string,
  *   shadowPath?: string,
+ *   publicKey?: import('node:crypto').KeyObject | string,
+ *   trialKey?: Buffer,
  * }} options
  */
 function createLicense({
@@ -161,19 +192,28 @@ function createLicense({
   now,
   machineUid,
   shadowPath,
+  publicKey,
+  trialKey,
 } = {}) {
   if (typeof userDataDir !== 'string' || !userDataDir) {
     throw new Error('createLicense 缺少 userDataDir');
   }
   const fingerprint = core.fingerprintOf(machineUid ?? getMachineUid(platform));
+  const resolvedPublicKey = publicKey ? core.publicKeyFrom(publicKey) : core.loadPublicKey();
+  const resolvedTrialKey = trialKey ?? loadOrCreateTrialKey(userDataDir);
   const shadow =
     platform === 'win32'
-      ? createRegistryShadow()
-      : createFileShadow(shadowPath ?? defaultShadowPath(platform));
+      ? createRegistryShadow(resolvedTrialKey)
+      : createFileShadow(
+          shadowPath ?? defaultShadowPath(platform),
+          resolvedTrialKey,
+        );
 
   const store = new LicenseStore({
     statePath: path.join(userDataDir, 'license.json'),
     fingerprint,
+    publicKey: resolvedPublicKey,
+    trialKey: resolvedTrialKey,
     readShadow: (fp) => shadow.read(fp),
     writeShadow: (fp, used, startedAt) => shadow.write(fp, used, startedAt),
     now,
@@ -208,4 +248,5 @@ module.exports = {
   getMachineUid,
   createRegistryShadow,
   defaultShadowPath,
+  loadOrCreateTrialKey,
 };

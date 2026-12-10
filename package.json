@@ -29,8 +29,10 @@
     "dist:linux": "npm run build:web && electron-builder --linux --publish never",
     "icons": "node scripts/make-icons.mjs",
     "dist:win:zip": "npm run build:web && electron-builder --win zip --x64 --publish never",
+    "license:keygen": "node scripts/gen-license-key.cjs",
     "license:gen": "node scripts/gen-license.cjs",
     "license:fp": "node scripts/gen-license.cjs --local",
+    "check:packaged-keys": "node scripts/check-packaged-keys.cjs",
     "test:license": "node --test tests/license.test.cjs"
   },
   "dependencies": {
