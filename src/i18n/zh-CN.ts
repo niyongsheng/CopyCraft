@@ -381,6 +381,8 @@ const zhCN = {
   'license.activateSuccess': '激活成功，已解锁无限次导出。',
   'license.activateFailed': '激活失败',
   'license.codeAria': '激活码',
+  'license.codePlaceholder': '粘贴激活码（可包含空格或换行）',
+  'license.legacyActivation': '旧版激活码已失效，请向供应商索取新的激活码。',
 
   'presets.eyebrow': '模板库',
   'presets.title': '课本同步与练习模板',

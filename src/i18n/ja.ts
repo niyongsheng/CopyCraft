@@ -380,6 +380,9 @@ const ja: Record<I18nKey, string> = {
   'license.activateSuccess': '認証しました。書き出し回数が無制限になりました。',
   'license.activateFailed': '認証に失敗しました',
   'license.codeAria': '認証コード',
+  'license.codePlaceholder': '認証コードを貼り付け（空白・改行可）',
+  'license.legacyActivation':
+    '旧形式の認証コードは無効になりました。新しい認証コードを発行元にご請求ください。',
 
   'presets.eyebrow': 'ライブラリ',
   'presets.title': '教科書準拠と練習テンプレート',

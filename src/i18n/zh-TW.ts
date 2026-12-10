@@ -380,6 +380,8 @@ const zhTW: Record<I18nKey, string> = {
   'license.activateSuccess': '啟用成功，已解鎖無限次匯出。',
   'license.activateFailed': '啟用失敗',
   'license.codeAria': '啟用碼',
+  'license.codePlaceholder': '貼上啟用碼（可包含空格或換行）',
+  'license.legacyActivation': '舊版啟用碼已失效，請向供應商索取新的啟用碼。',
 
   'presets.eyebrow': '模板庫',
   'presets.title': '課本同步與練習模板',

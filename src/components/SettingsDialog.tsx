@@ -400,19 +400,26 @@ export function SettingsDialog() {
                     </p>
                   </div>
 
+                  {licenseStatus.legacyActivation && (
+                    <p className="license-note is-error">{t('license.legacyActivation')}</p>
+                  )}
+
                   {!licenseStatus.activated && (
                     <div className="license-form">
-                      <input
-                        className="license-input"
+                      <textarea
+                        className="license-input license-input-code"
                         value={code}
                         onChange={(event) => setCode(event.target.value)}
                         onKeyDown={(event) => {
-                          if (event.key === 'Enter') void onActivate();
+                          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                            void onActivate();
+                          }
                         }}
-                        placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+                        placeholder={t('license.codePlaceholder')}
                         aria-label={t('license.codeAria')}
                         autoComplete="off"
                         spellCheck={false}
+                        rows={2}
                         disabled={activating}
                       />
                       <button

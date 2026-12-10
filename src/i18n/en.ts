@@ -380,6 +380,9 @@ const en: Record<I18nKey, string> = {
   'license.activateSuccess': 'Activated. Unlimited exports unlocked.',
   'license.activateFailed': 'Activation failed',
   'license.codeAria': 'Activation code',
+  'license.codePlaceholder': 'Paste the activation code (spaces or line breaks are fine)',
+  'license.legacyActivation':
+    'Your legacy activation code is no longer valid. Please request a new code.',
 
   'presets.eyebrow': 'Library',
   'presets.title': 'Textbook sync & practice templates',

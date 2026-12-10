@@ -380,6 +380,9 @@ const ko: Record<I18nKey, string> = {
   'license.activateSuccess': '활성화되었습니다. 내보내기 횟수가 무제한이 되었습니다.',
   'license.activateFailed': '활성화 실패',
   'license.codeAria': '활성화 코드',
+  'license.codePlaceholder': '활성화 코드를 붙여넣으세요 (공백/줄바꿈 가능)',
+  'license.legacyActivation':
+    '이전 활성화 코드는 더 이상 유효하지 않습니다. 새 코드를 발급받아 주세요.',
 
   'presets.eyebrow': '라이브러리',
   'presets.title': '교과서 연동 및 연습 템플릿',

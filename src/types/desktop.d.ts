@@ -29,6 +29,8 @@ export interface SavedFileResult {
 /** 激活 / 试用状态（由主进程按机器指纹动态计算）。 */
 export interface LicenseStatus {
   activated: boolean;
+  /** 已保存的 v1 25 位激活码：升级到 Ed25519 方案后失效，需要重新签发。 */
+  legacyActivation: boolean;
   /** 机器指纹规范串（无分隔 25 字符；展示层自行加横线分组）。 */
   machineFingerprint: string;
   /** 已用试用次数（成功导出 1 次 +1）。 */

@@ -138,6 +138,7 @@
   display: flex;
   gap: 8px;
   margin-top: 10px;
+  align-items: flex-start;
 }
 
 .license-input {
@@ -168,6 +169,15 @@
 
 .license-input:disabled {
   opacity: 0.55;
+}
+
+.license-input-code {
+  height: auto;
+  min-height: 48px;
+  padding: 8px 11px;
+  line-height: 1.45;
+  resize: vertical;
+  overflow-wrap: anywhere;
 }
 
 .license-form .btn {
