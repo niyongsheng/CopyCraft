@@ -271,6 +271,9 @@ const ja: Record<I18nKey, string> = {
   'ctl.mathMode': 'モード',
   'ctl.titleText': 'テキスト',
   'ctl.font': 'フォント',
+  'ctl.fontSystem': 'システムフォント',
+  'ctl.fontSearch': 'フォントを検索',
+  'ctl.fontNoMatch': '一致するフォントがありません',
 
   'opt.addOnly': 'たし算のみ',
   'opt.subOnly': 'ひき算のみ',

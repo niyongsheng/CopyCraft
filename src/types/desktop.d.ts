@@ -78,6 +78,12 @@ export interface AnalyticsState {
   active: boolean;
 }
 
+/** A system font: `name` is CSS-usable, `label` is the localized display name. */
+export interface SystemFont {
+  name: string;
+  label: string;
+}
+
 export type DesktopUpdatePhase =
   | 'idle'
   | 'checking'
@@ -109,6 +115,8 @@ export interface DesktopBridge {
     url: string;
     error?: string;
   }>;
+  /** Font families installed on the system (cached by the main process). */
+  listSystemFonts: () => Promise<SystemFont[]>;
   updateState: () => Promise<DesktopUpdateStatus>;
   installUpdate: () => Promise<{ ok: boolean; error?: string }>;
   /** 自动更新状态变化。返回取消订阅函数。 */

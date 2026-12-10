@@ -10,15 +10,11 @@ import {
   Sparkles,
   Type,
 } from 'lucide-react';
-import {
-  FONT_GROUP_KEYS,
-  FONT_LABEL_KEYS,
-  WEIGHT_LABEL_KEYS,
-  type I18nKey,
-} from '../i18n';
+import { WEIGHT_LABEL_KEYS, type I18nKey } from '../i18n';
 import { useT } from '../i18n/useT';
 import { isGeneratedSheet } from '../lib/constants';
-import { FONTS, FONT_WEIGHTS } from '../lib/fonts';
+import { FONT_WEIGHTS } from '../lib/fonts';
+import { FontPicker } from './FontPicker';
 import type { SheetMeta, SheetSettings } from '../types';
 import { ColorRow, Section, SelectRow, SliderRow, TextRow, ToggleRow } from './controls';
 import { GridStylePicker } from './GridIcon';
@@ -178,23 +174,6 @@ const FONT_WEIGHT_OPTIONS = FONT_WEIGHTS.map((weight) => ({
   value: weight.value,
   label: WEIGHT_LABEL_KEYS[weight.value],
 }));
-
-const FONT_GROUPS: { label: I18nKey; options: { value: string; label: I18nKey }[] }[] = [
-  {
-    label: FONT_GROUP_KEYS['中文'],
-    options: FONTS.filter((font) => font.group === '中文').map((font) => ({
-      value: font.id,
-      label: FONT_LABEL_KEYS[font.id],
-    })),
-  },
-  {
-    label: FONT_GROUP_KEYS['英文'],
-    options: FONTS.filter((font) => font.group === '英文').map((font) => ({
-      value: font.id,
-      label: FONT_LABEL_KEYS[font.id],
-    })),
-  },
-];
 
 const NAME_CARD: CardDef = {
   label: 'card.nameStroke',
@@ -632,17 +611,8 @@ function ControlRow({
       );
     case 'font':
       return (
-        <SelectRow
-          label={t('ctl.font')}
+        <FontPicker
           value={settings.fontId}
-          options={[]}
-          groups={FONT_GROUPS.map((group) => ({
-            label: t(group.label),
-            options: group.options.map((option) => ({
-              value: option.value,
-              label: t(option.label),
-            })),
-          }))}
           onChange={(value) => onChange('fontId', value)}
         />
       );

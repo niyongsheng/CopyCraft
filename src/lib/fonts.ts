@@ -5,6 +5,8 @@ export interface FontDef {
   stack: string;
 }
 
+const CN_FALLBACK = '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif';
+
 const cn = (name: string, fallback = 'Kaiti SC') =>
   `"${name}", "${fallback}", "STKaiti", "KaiTi", "Songti SC", serif`;
 
@@ -50,8 +52,22 @@ export const FONTS: FontDef[] = [
   },
 ];
 
+function quoteFamily(name: string): string {
+  return `"${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * CSS font stack for a picker value.
+ *
+ * Values other than the built-in ids are a system font family name from the
+ * desktop font enumeration.
+ */
 export function fontStack(id: string): string {
-  return FONTS.find((f) => f.id === id)?.stack ?? FONTS[0].stack;
+  const font = FONTS.find((f) => f.id === id);
+  if (font) return font.stack;
+
+  const family = id.trim();
+  return family ? `${quoteFamily(family)}, ${CN_FALLBACK}` : FONTS[0].stack;
 }
 
 export const FONT_WEIGHTS = [

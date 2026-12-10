@@ -272,6 +272,9 @@ const zhCN = {
   'ctl.mathMode': '模式',
   'ctl.titleText': '文字',
   'ctl.font': '字体',
+  'ctl.fontSystem': '系统字体',
+  'ctl.fontSearch': '搜索字体',
+  'ctl.fontNoMatch': '没有匹配的字体',
 
   'opt.addOnly': '仅加法',
   'opt.subOnly': '仅减法',

@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('desktop', {
   printSheet: () => ipcRenderer.invoke('print-sheet'),
   saveFile: (payload) => ipcRenderer.invoke('save-file', payload),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
+  listSystemFonts: () => ipcRenderer.invoke('list-system-fonts'),
   updateState: () => ipcRenderer.invoke('update-state'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   onUpdateStatus: (callback) => subscribeWithPayload('update-status', callback),

@@ -271,6 +271,9 @@ const en: Record<I18nKey, string> = {
   'ctl.mathMode': 'Mode',
   'ctl.titleText': 'Text',
   'ctl.font': 'Font',
+  'ctl.fontSystem': 'System fonts',
+  'ctl.fontSearch': 'Search fonts',
+  'ctl.fontNoMatch': 'No matching fonts',
 
   'opt.addOnly': 'Addition only',
   'opt.subOnly': 'Subtraction only',

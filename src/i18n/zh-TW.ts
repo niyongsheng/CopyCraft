@@ -271,6 +271,9 @@ const zhTW: Record<I18nKey, string> = {
   'ctl.mathMode': '模式',
   'ctl.titleText': '文字',
   'ctl.font': '字型',
+  'ctl.fontSystem': '系統字體',
+  'ctl.fontSearch': '搜尋字體',
+  'ctl.fontNoMatch': '沒有符合的字體',
 
   'opt.addOnly': '僅加法',
   'opt.subOnly': '僅減法',

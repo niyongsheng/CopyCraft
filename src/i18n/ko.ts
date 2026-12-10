@@ -271,6 +271,9 @@ const ko: Record<I18nKey, string> = {
   'ctl.mathMode': '모드',
   'ctl.titleText': '텍스트',
   'ctl.font': '글꼴',
+  'ctl.fontSystem': '시스템 글꼴',
+  'ctl.fontSearch': '글꼴 검색',
+  'ctl.fontNoMatch': '일치하는 글꼴이 없습니다',
 
   'opt.addOnly': '덧셈만',
   'opt.subOnly': '뺄셈만',

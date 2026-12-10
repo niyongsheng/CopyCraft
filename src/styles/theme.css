@@ -1129,6 +1129,41 @@
   border-color: rgba(15, 23, 42, 0.2);
 }
 
+[data-theme='light'] .font-picker-trigger {
+  background: #f4f7fb;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #1f2937;
+}
+
+[data-theme='light'] .font-picker-trigger:hover {
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme='light'] .font-picker-menu {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme='light'] .font-picker-item,
+[data-theme='light'] .font-picker-toggle {
+  color: #1f2937;
+}
+
+[data-theme='light'] .font-picker-item:hover,
+[data-theme='light'] .font-picker-toggle:hover {
+  background: rgba(16, 95, 255, 0.08);
+}
+
+[data-theme='light'] .font-picker-search {
+  background: #f4f7fb;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme='light'] .font-picker-search input {
+  color: #1f2937;
+}
+
 [data-theme='light'] .select-wrap option,
 [data-theme='light'] .select-wrap optgroup {
   background: #ffffff;

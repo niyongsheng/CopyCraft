@@ -14,6 +14,9 @@ const {
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const execFileAsync = promisify(execFile);
 const { createLicense } = require('./license.cjs');
 const { createAnalytics } = require('./analytics.cjs');
 const { setLanguage, t } = require('./i18n.cjs');
@@ -52,6 +55,100 @@ let pendingUpdateVersion = null;
 
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
+}
+
+// Prints "<family name>\t<localized name>" per line. The family name is the
+// CSS-usable (usually English) name; the localized name is what the UI shows.
+const MAC_FONT_SCRIPT = [
+  'ObjC.import("AppKit");',
+  'const fm = $.NSFontManager.sharedFontManager;',
+  'const families = fm.availableFontFamilies;',
+  'const out = [];',
+  'for (let i = 0; i < families.count; i += 1) {',
+  '  const family = ObjC.unwrap(families.objectAtIndex(i));',
+  '  let label = family;',
+  '  try {',
+  '    const localized = fm.localizedNameForFamilyFace(family, $());',
+  '    if (localized && localized.js !== undefined) label = ObjC.unwrap(localized);',
+  '  } catch (error) {}',
+  '  out.push(family + "\\t" + label);',
+  '}',
+  'out.join("\\n");',
+].join(' ');
+
+function parseFontLines(stdout, withLabels) {
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      if (!withLabels) return { name: line, label: line };
+      const [name, ...rest] = line.split('\t');
+      const clean = name?.trim();
+      if (!clean) return null;
+      return { name: clean, label: rest.join('\t').trim() || clean };
+    })
+    .filter(Boolean);
+}
+
+async function enumerateSystemFonts() {
+  if (isMac) {
+    const { stdout } = await execFileAsync(
+      '/usr/bin/osascript',
+      ['-l', 'JavaScript', '-e', MAC_FONT_SCRIPT],
+      { timeout: 15000, maxBuffer: 4 * 1024 * 1024 },
+    );
+    return parseFontLines(stdout, true);
+  }
+
+  if (isWin) {
+    const script =
+      'Add-Type -AssemblyName System.Drawing; ' +
+      '(New-Object System.Drawing.Text.InstalledFontCollection).Families | ' +
+      'ForEach-Object { $_.Name }';
+    const { stdout } = await execFileAsync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { timeout: 20000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+    );
+    return parseFontLines(stdout, false);
+  }
+
+  const { stdout } = await execFileAsync('fc-list', [':', 'family'], {
+    timeout: 15000,
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  return stdout
+    .split('\n')
+    .flatMap((line) => line.split(','))
+    .map((family) => family.trim())
+    .filter(Boolean)
+    .map((name) => ({ name, label: name }));
+}
+
+let systemFontsPromise = null;
+
+/** Installed font families, enumerated once per app session. */
+function listSystemFonts() {
+  if (!systemFontsPromise) {
+    systemFontsPromise = enumerateSystemFonts()
+      .then((fonts) => {
+        const unique = new Map();
+        for (const font of fonts) {
+          if (!font?.name || unique.has(font.name)) continue;
+          unique.set(font.name, font);
+        }
+        return [...unique.values()].sort((a, b) =>
+          a.label.localeCompare(b.label, undefined, { numeric: true }),
+        );
+      })
+      .catch((error) => {
+        console.error('[copycraft] system font enumeration failed:', error);
+        systemFontsPromise = null;
+        return [];
+      });
+  }
+  return systemFontsPromise;
 }
 
 function broadcastUpdateStatus(status) {
@@ -718,6 +815,8 @@ ipcMain.handle('install-update', () => {
   setImmediate(() => autoUpdater.quitAndInstall(false, true));
   return { ok: true };
 });
+
+ipcMain.handle('list-system-fonts', () => listSystemFonts());
 
 ipcMain.handle('set-theme', (event, theme) => {
   const mode = theme === 'light' ? 'light' : 'dark';
