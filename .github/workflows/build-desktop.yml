@@ -27,19 +27,12 @@ jobs:
         with:
           name: web-dist
           path: dist
-      - name: Configure license secret
-        shell: bash
-        env:
-          LICENSE_SECRET: ${{ secrets.COPYCRAFT_LICENSE_SECRET }}
-        run: |
-          if [ -n "$LICENSE_SECRET" ]; then
-            node -e "const fs=require('fs'); fs.writeFileSync('electron/license-secret.cjs', 'module.exports = ' + JSON.stringify(process.env.LICENSE_SECRET) + ';\n')"
-          fi
-      - name: Require license secret for release builds
-        if: github.event_name == 'release' || github.event.inputs.tag != ''
-        shell: bash
-        run: test -f electron/license-secret.cjs
+      # 客户端只内置 Ed25519 公钥（electron/license-public-key.cjs），CI 不需要任何授权密钥。
+      - name: Verify license public key
+        run: node -e "require('./electron/license-core.cjs').loadPublicKey(); console.log('license public key OK')"
       - run: npx electron-builder --publish never
+      - name: Verify no private key in package
+        run: node scripts/check-packaged-keys.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ runner.os }}

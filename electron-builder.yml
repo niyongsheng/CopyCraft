@@ -17,6 +17,9 @@ directories:
 files:
   - dist/**/*
   - electron/**/*
+  # 私钥只用于供应商本地签发激活码；绝不能进入安装包。
+  - '!electron/license-private-key.cjs'
+  - '!electron/license-secret.cjs'
   - build/icon.png
   - package.json
 

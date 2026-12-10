@@ -4,5 +4,7 @@ release
 .DS_Store
 *.local
 
-# Local license signing secret (never commit)
+# Local license signing private key (never commit)
+electron/license-private-key.cjs
+# Legacy HMAC secret (removed in the v2 Ed25519 scheme)
 electron/license-secret.cjs

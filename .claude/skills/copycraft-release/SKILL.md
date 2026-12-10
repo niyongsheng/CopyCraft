@@ -84,7 +84,7 @@ gh workflow run release.yml --ref main -f tag=vX.Y.Z
 - 不要先手动 `git tag` / `git push origin vX.Y.Z`：单独推送 tag 不会触发任何工作流。tag 由 `publish` job 在全部桌面构建成功后创建，指向本次运行的 commit。
 - 不填 `tag` 只打包不发布，产物留在 Actions artifacts。
 - 也可以在 GitHub 页面发布一个 Release 触发同一流程，但构建失败会留下一个没有资产的 Release；推荐用上面的 dispatch 方式。
-- 发布构建要求仓库 secret `COPYCRAFT_LICENSE_SECRET` 存在，否则 `Require license secret for release builds` 会失败。
+- 发布构建**不需要任何授权密钥**：客户端只内置 Ed25519 公钥（`electron/license-public-key.cjs`，已提交）。私钥只用于本地签发激活码，绝不进入 CI 或安装包。
 
 ## 6. 监控 CI
 
@@ -175,13 +175,30 @@ gh api repos/niyongsheng/CopyCraft/releases/latest --jq '.tag_name'
 ## 9. 一次性准备
 
 ```bash
-gh secret list                          # 需要 COPYCRAFT_LICENSE_SECRET
+npm run license:keygen                  # 仅首次 / 轮换时；生成 Ed25519 密钥对
 gh api repos/niyongsheng/CopyCraft/pages  # Source 应为 GitHub Actions，cname 为 copycraft.looplooptech.com
 ```
 
-- macOS 手动安装目前使用 ad-hoc 签名（`electron-builder.yml` 中 `mac.identity: "-"`）；**自动更新安装**需要 Developer ID 证书 + notarization。
-- 若将来要消除 Gatekeeper 的「无法验证开发者」提示并启用 macOS 自动更新，需要配置 Developer ID 证书 + notarization，并相应修改 `electron-builder.yml` 与 CI secrets。
-- 自动更新依赖 Release 中的 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`；`release.yml` 的 artifact-path 使用 `release/latest*.yml`（避免把 `builder-debug.yml` 也上传）。
+- `npm run license:keygen` 会写入：
+  - `electron/license-public-key.cjs`：公钥，可提交、随客户端分发。
+  - `electron/license-private-key.cjs`：私钥，已 gitignore，**绝不提交、绝不打包**；立即备份到密码管理器。
+- 旧版 `COPYCRAFT_LICENSE_SECRET`（GitHub secret）已不再使用，可在确认无其他用途后删除。
+- 轮换密钥使用 `npm run license:keygen -- --force`；所有旧激活码会立即失效。
+- 发布前 CI 会运行 `scripts/check-packaged-keys.cjs`，确保私钥没有被打进 `app.asar`。
+
+### 激活码签发（v2 Ed25519）
+
+```bash
+# 客户在「设置 → 激活」复制 25 位机器指纹发来
+npm run license:gen -- 机器指纹
+
+# 私钥不在本地文件时（推荐：从密码管理器取出后放环境变量）
+COPYCRAFT_LICENSE_PRIVATE_KEY='base64-PKCS8-或-PEM' npm run license:gen -- 机器指纹
+```
+
+- 激活码为 105 字符（`C2` 前缀 + Ed25519 签名），客户整段粘贴即可；空格、换行、横线会被自动忽略。
+- 私钥不匹配时脚本会警告：客户端内置的是生产公钥，若使用开发密钥对，需要同时设置 `COPYCRAFT_LICENSE_PUBLIC_KEY`。
+- 旧的 25 位 HMAC 激活码已废弃，客户端会提示客户重新索取。
 
 ## 10. 快速清单
 
@@ -192,4 +209,11 @@ gh api repos/niyongsheng/CopyCraft/pages  # Source 应为 GitHub Actions，cname
 - [ ] `build` 工作流成功，Pages 已更新
 - [ ] `release` 工作流手动触发并全绿
 - [ ] Release 资产齐全，tag 与版本一致
+- [ ] `npm run check:packaged-keys` 通过（CI 自动执行）
 - [ ] `releases/latest` 返回 `vX.Y.Z`
+
+## 11. macOS 签名与自动更新
+
+- macOS 手动安装目前使用 ad-hoc 签名（`electron-builder.yml` 中 `mac.identity: "-"`）；**自动更新安装**需要 Developer ID 证书 + notarization。
+- 若将来要消除 Gatekeeper 的「无法验证开发者」提示并启用 macOS 自动更新，需要配置 Developer ID 证书 + notarization，并相应修改 `electron-builder.yml` 与 CI secrets。
+- 自动更新依赖 Release 中的 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`；`release.yml` 的 artifact-path 使用 `release/latest*.yml`（避免把 `builder-debug.yml` 也上传）。
