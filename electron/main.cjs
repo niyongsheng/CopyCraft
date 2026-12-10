@@ -46,9 +46,14 @@ let mainWindow = null;
 let exportInProgress = false;
 let licenseManager = null;
 
+// macOS builds are ad-hoc signed (electron-builder.yml `identity: "-"`), and
+// Squirrel.Mac validates a downloaded update against the running app's code
+// requirement. Ad-hoc signatures change with every build, so that check can
+// never pass — use the GitHub release check + manual download there instead.
 const autoUpdateEnabled =
   app.isPackaged &&
   !DEV_URL &&
+  !isMac &&
   (process.platform !== 'linux' || Boolean(process.env.APPIMAGE));
 let updateStatus = { phase: 'idle' };
 let pendingUpdateVersion = null;
@@ -159,7 +164,27 @@ function broadcastUpdateStatus(status) {
 }
 
 function initAutoUpdater() {
-  if (!autoUpdateEnabled) return;
+  if (!autoUpdateEnabled) {
+    // macOS: Squirrel cannot validate ad-hoc signatures. Check GitHub once so
+    // Settings can still surface "update available"; installing stays manual.
+    if (isMac && app.isPackaged && !DEV_URL) {
+      setTimeout(async () => {
+        const result = await fetchLatestRelease();
+        if (
+          !result.error &&
+          result.latest &&
+          isNewerVersion(result.latest, app.getVersion())
+        ) {
+          broadcastUpdateStatus({
+            phase: 'available',
+            latest: result.latest,
+            url: result.url,
+          });
+        }
+      }, 5000);
+    }
+    return;
+  }
 
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -242,6 +267,62 @@ function recordExport(win) {
 
 const UPDATE_REPO = 'niyongsheng/CopyCraft';
 const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases`;
+
+function parseVersion(version) {
+  return String(version)
+    .replace(/^v/i, '')
+    .split(/[.+-]/)
+    .map((part) => Number.parseInt(part, 10) || 0);
+}
+
+function isNewerVersion(latest, current) {
+  const left = parseVersion(latest);
+  const right = parseVersion(current);
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i += 1) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+}
+
+/** Latest published release via the GitHub API (used when Squirrel is off). */
+async function fetchLatestRelease() {
+  try {
+    const response = await net.fetch(
+      `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `CopyCraft/${app.getVersion()}`,
+        },
+      },
+    );
+    if (response.status === 404) {
+      return { latest: null, url: RELEASES_URL, notFound: true };
+    }
+    if (!response.ok) {
+      return {
+        latest: null,
+        url: RELEASES_URL,
+        status: response.status,
+        error: t('error.updateService', { status: response.status }),
+      };
+    }
+    const data = await response.json();
+    return {
+      latest: typeof data.tag_name === 'string' ? data.tag_name.replace(/^v/i, '') : null,
+      url: typeof data.html_url === 'string' ? data.html_url : RELEASES_URL,
+    };
+  } catch (error) {
+    return {
+      latest: null,
+      url: RELEASES_URL,
+      error: errorMessage(error),
+      networkError: true,
+    };
+  }
+}
 
 const THEME_COLORS = {
   dark: { background: '#0b0e15', titlebar: '#0f141e', symbol: '#f2f5fa' },
@@ -763,47 +844,18 @@ ipcMain.handle('check-updates', async () => {
       return { latest: null, url: RELEASES_URL, error: errorMessage(error) };
     }
   }
-  try {
-    const response = await net.fetch(
-      `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`,
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': `CopyCraft/${app.getVersion()}`,
-        },
-      },
-    );
-    if (response.status === 404) {
-      analytics?.track('update_check', { result: 'no_release' });
-      return { latest: null, url: RELEASES_URL };
-    }
-    if (!response.ok) {
-      analytics?.track('update_check', {
-        result: 'error',
-        status: response.status,
-      });
-      return {
-        latest: null,
-        url: RELEASES_URL,
-        error: t('error.updateService', { status: response.status }),
-      };
-    }
-    const data = await response.json();
-    const latest =
-      typeof data.tag_name === 'string' ? data.tag_name.replace(/^v/i, '') : null;
-    analytics?.track('update_check', { result: 'ok' });
-    return {
-      latest,
-      url: typeof data.html_url === 'string' ? data.html_url : RELEASES_URL,
-    };
-  } catch (error) {
+  const result = await fetchLatestRelease();
+  if (result.status) {
+    analytics?.track('update_check', { result: 'error', status: result.status });
+  } else if (result.networkError) {
     analytics?.track('update_check', { result: 'error', stage: 'network' });
-    return {
-      latest: null,
-      url: RELEASES_URL,
-      error: errorMessage(error),
-    };
+  } else if (result.notFound) {
+    analytics?.track('update_check', { result: 'no_release' });
+  } else {
+    analytics?.track('update_check', { result: 'ok' });
   }
+  const { latest, url, error } = result;
+  return error ? { latest, url, error } : { latest, url };
 });
 
 ipcMain.handle('update-state', () => updateStatus);

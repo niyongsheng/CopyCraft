@@ -40,6 +40,11 @@ mac:
   # been downloaded gets a quarantine flag, and Gatekeeper then reports it as
   # "damaged". Ad-hoc signing keeps the bundle seal valid, so macOS shows the
   # normal "unidentified developer" prompt instead.
+  #
+  # Note: Squirrel.Mac cannot validate ad-hoc signatures across builds, so
+  # macOS auto-update is disabled at runtime (electron/main.cjs) and updates
+  # are delivered from the GitHub Releases page. Switch to a Developer ID
+  # certificate + notarization to re-enable in-app auto-update.
   identity: "-"
   hardenedRuntime: false
   target:
