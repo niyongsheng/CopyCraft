@@ -1,4 +1,5 @@
 import { fontStack } from '../../lib/fonts';
+import { verticalPunctClass } from '../../lib/grid';
 import type { GridModel } from '../../lib/model';
 import type { SheetSettings } from '../../types';
 import { GridPages } from './GridPages';
@@ -23,7 +24,23 @@ export function GridSheet({
       title={title}
       name={name}
       pinyinOf={(cell) => cell.pinyin}
-      renderCell={(cell) => cell.text}
+      renderCell={(cell) => {
+        if (model.vertical) {
+          // 竖排时多字词语要纵向堆叠，而不是在格内横排。
+          if (cell.role === 'word' && Array.from(cell.text).length > 1) {
+            return (
+              <span className="v-word">
+                {Array.from(cell.text).map((char, charIndex) => (
+                  <span key={charIndex}>{char}</span>
+                ))}
+              </span>
+            );
+          }
+          const punctClass = verticalPunctClass(cell.text);
+          if (punctClass) return <span className={punctClass}>{cell.text}</span>;
+        }
+        return cell.text;
+      }}
       charStyle={(cell) => {
         const word = cell.role === 'word';
         const length = Math.max(1, Array.from(cell.text).length);

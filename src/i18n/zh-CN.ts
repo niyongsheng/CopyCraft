@@ -230,6 +230,8 @@ const zhCN = {
   'ctl.offset': '上下偏移',
   'ctl.offsetX': '左右偏移',
   'ctl.fontWeight': '粗细',
+  'ctl.hanziVertical': '竖排',
+  'ctl.hanziVerticalHint': '从右向左按列排版，拼音注在格右侧',
   'ctl.pinyin': '拼音',
   'ctl.text': '文本',
   'ctl.gridSize': '网格大小',

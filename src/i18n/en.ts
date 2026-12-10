@@ -229,6 +229,8 @@ const en: Record<I18nKey, string> = {
   'ctl.offset': 'Vertical offset',
   'ctl.offsetX': 'Horizontal offset',
   'ctl.fontWeight': 'Weight',
+  'ctl.hanziVertical': 'Vertical layout',
+  'ctl.hanziVerticalHint': 'Columns run right to left; pinyin sits to the right of each cell',
   'ctl.pinyin': 'Pinyin',
   'ctl.text': 'Text',
   'ctl.gridSize': 'Cell size',

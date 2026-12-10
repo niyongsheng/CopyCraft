@@ -1,6 +1,6 @@
 import { useT } from '../../i18n/useT';
 import { fontStack } from '../../lib/fonts';
-import { gridTile, rowGridStyle } from '../../lib/grid';
+import { gridTile, rowGridStyle, verticalPunctClass } from '../../lib/grid';
 import type { PoemModel } from '../../lib/model';
 import { pinyinOf } from '../../lib/pinyin';
 import type { SheetSettings } from '../../types';
@@ -55,21 +55,24 @@ export function PoemSheet({
                   backgroundRepeat: 'repeat-y',
                 }}
               >
-                {chars.map((char, charIndex) => (
-                  <span
-                    className="poem-vchar"
-                    key={charIndex}
-                    style={{
-                      height: model.cellSize,
-                      fontFamily: font,
-                      fontSize: model.cellSize * 0.76,
-                      fontWeight: settings.fontWeight,
-                      color: settings.inkColor,
-                    }}
-                  >
-                    {char}
-                  </span>
-                ))}
+                {chars.map((char, charIndex) => {
+                  const punctClass = verticalPunctClass(char);
+                  return (
+                    <span
+                      className="poem-vchar"
+                      key={charIndex}
+                      style={{
+                        height: model.cellSize,
+                        fontFamily: font,
+                        fontSize: model.cellSize * 0.76,
+                        fontWeight: settings.fontWeight,
+                        color: settings.inkColor,
+                      }}
+                    >
+                      {punctClass ? <span className={punctClass}>{char}</span> : char}
+                    </span>
+                  );
+                })}
               </div>
             );
           })}

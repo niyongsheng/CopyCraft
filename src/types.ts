@@ -72,6 +72,8 @@ export interface SheetSettings {
   showBorder: boolean;
   showPinyin: boolean;
   showText: boolean;
+  /** 竖排：从右向左按列排版（仅部分汉字帖支持）。 */
+  hanziVertical: boolean;
   showTitle: boolean;
   titleHeight: number;
   /* name sheet */
@@ -135,6 +137,8 @@ export interface SheetMeta {
   showGridOptions: boolean;
   showPinyinOption: boolean;
   showTextOption: boolean;
+  /** 是否提供「竖排」开关。 */
+  showVerticalOption?: boolean;
 }
 
 export interface ToolMeta {

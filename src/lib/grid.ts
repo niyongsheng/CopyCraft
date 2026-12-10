@@ -161,6 +161,30 @@ export function frameColorFor(
   return settings.showBorder ? settings.borderColor : null;
 }
 
+/*
+ * In vertical typesetting full-width punctuation moves to the top-right of
+ * its cell instead of sitting on the (now vertical) baseline.
+ */
+const VERTICAL_CORNER_PUNCT = new Set(['，', '。', '、', '；', '：']);
+const VERTICAL_TOP_PUNCT = new Set(['！', '？']);
+
+/* Brackets, quotes and dashes are rotated a quarter turn in vertical text. */
+const VERTICAL_ROTATE_PUNCT = new Set([
+  '（', '）', '《', '》', '〈', '〉', '【', '】', '〔', '〕',
+  '「', '」', '『', '』', '“', '”', '‘', '’',
+  '(', ')', '[', ']', '<', '>', '—',
+]);
+
+/** CSS class that repositions a single punctuation glyph for vertical text. */
+export function verticalPunctClass(text: string): string | undefined {
+  if (Array.from(text).length !== 1) return undefined;
+  if (VERTICAL_CORNER_PUNCT.has(text)) return 'v-punct-corner';
+  if (VERTICAL_TOP_PUNCT.has(text)) return 'v-punct-top';
+  if (VERTICAL_ROTATE_PUNCT.has(text)) return 'v-punct-rotate';
+  if (text === '…') return 'v-punct-rotate-shift';
+  return undefined;
+}
+
 /** Props for a row of cells painted with a tiled grid. */
 export function rowGridStyle(style: GridStyleId, opts: TileOptions, cellW: number, rowH: number) {
   return {

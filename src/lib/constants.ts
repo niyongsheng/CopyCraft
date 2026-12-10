@@ -43,6 +43,7 @@ export const SHEETS: SheetMeta[] = [
     showGridOptions: true,
     showPinyinOption: true,
     showTextOption: false,
+    showVerticalOption: true,
   },
   {
     id: 'hanziWords',
@@ -53,6 +54,7 @@ export const SHEETS: SheetMeta[] = [
     showGridOptions: true,
     showPinyinOption: true,
     showTextOption: false,
+    showVerticalOption: true,
   },
   {
     id: 'dictation',
@@ -63,6 +65,7 @@ export const SHEETS: SheetMeta[] = [
     showGridOptions: true,
     showPinyinOption: true,
     showTextOption: false,
+    showVerticalOption: true,
   },
   {
     id: 'hanziParagraph',
@@ -73,6 +76,7 @@ export const SHEETS: SheetMeta[] = [
     showGridOptions: true,
     showPinyinOption: false,
     showTextOption: false,
+    showVerticalOption: true,
   },
   {
     id: 'poem',
@@ -321,6 +325,7 @@ const baseSettings: SheetSettings = {
   showBorder: true,
   showPinyin: true,
   showText: true,
+  hanziVertical: false,
   showTitle: true,
   titleHeight: 65,
   nameStrokeOrder: true,

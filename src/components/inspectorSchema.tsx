@@ -262,7 +262,8 @@ const LAYOUT_CARD: CardDef = {
       min: 0,
       max: 24,
       unit: 'px',
-      hidden: ({ meta }) => isGeneratedSheet(meta),
+      hidden: ({ meta, settings }) =>
+        isGeneratedSheet(meta) || Boolean(meta.showVerticalOption && settings.hanziVertical),
     },
     { kind: 'slider', key: 'hMargin', label: 'ctl.hMargin', min: 12, max: 100, unit: 'px' },
     { kind: 'slider', key: 'vMargin', label: 'ctl.vMargin', min: 12, max: 100, unit: 'px' },
@@ -275,6 +276,13 @@ const LAYOUT_CARD: CardDef = {
       key: 'fontWeight',
       label: 'ctl.fontWeight',
       options: FONT_WEIGHT_OPTIONS,
+    },
+    {
+      kind: 'toggle',
+      key: 'hanziVertical',
+      label: 'ctl.hanziVertical',
+      hint: 'ctl.hanziVerticalHint',
+      hidden: ({ meta }) => !meta.showVerticalOption,
     },
     {
       kind: 'toggle',

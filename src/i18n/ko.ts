@@ -229,6 +229,8 @@ const ko: Record<I18nKey, string> = {
   'ctl.offset': '상하 오프셋',
   'ctl.offsetX': '좌우 오프셋',
   'ctl.fontWeight': '굵기',
+  'ctl.hanziVertical': '세로쓰기',
+  'ctl.hanziVerticalHint': '오른쪽에서 왼쪽으로 세로로 배치되며, 병음은 각 칸 오른쪽에 표시됩니다',
   'ctl.pinyin': '병음',
   'ctl.text': '텍스트',
   'ctl.gridSize': '칸 크기',

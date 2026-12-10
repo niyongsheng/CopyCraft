@@ -992,6 +992,54 @@ input[type="range"]::-moz-range-thumb {
   width: 100%;
 }
 
+/* Vertical sheets: columns run top-to-bottom and flow right-to-left. */
+.grid-columns {
+  display: flex;
+  flex-direction: row-reverse;
+  width: 100%;
+}
+
+.grid-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+/* Vertical sheets with pinyin: [character column][pinyin strip]. */
+.grid-column-pair {
+  display: flex;
+  flex: none;
+}
+
+.grid-pinyin-side {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.grid-vpinyin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Latin pinyin reads top-to-bottom in vertical text, so it is rotated. */
+.grid-vpinyin-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform: rotate(90deg);
+  font-family: "Helvetica Neue", "PingFang SC", Arial, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  opacity: 0.62;
+  white-space: nowrap;
+}
+
 .grid-cell {
   position: relative;
   flex: none;
@@ -1017,6 +1065,35 @@ input[type="range"]::-moz-range-thumb {
   align-items: center;
   justify-content: center;
   position: relative;
+}
+
+/* Vertical sheets: multi-character words stack top-to-bottom inside the cell. */
+.v-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Vertical sheets: punctuation sits at the top-right of the cell. */
+.v-punct-corner {
+  transform: translate(0.42em, -0.42em);
+}
+
+/* Exclamation / question marks move to the top half, horizontally centred. */
+.v-punct-top {
+  transform: translate(0, -0.3em);
+}
+
+/* Brackets, quotes and dashes turn a quarter turn in vertical text. */
+.v-punct-rotate {
+  transform: rotate(90deg);
+}
+
+/* Ellipsis ink sits on the horizontal baseline; nudge it back to centre. */
+.v-punct-rotate-shift {
+  transform: translate(0.45em, 0) rotate(90deg);
 }
 
 /* ───────────────────────── Four-line sheets ───────────────────────── */

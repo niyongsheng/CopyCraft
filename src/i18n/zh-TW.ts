@@ -229,6 +229,8 @@ const zhTW: Record<I18nKey, string> = {
   'ctl.offset': '上下偏移',
   'ctl.offsetX': '左右偏移',
   'ctl.fontWeight': '粗細',
+  'ctl.hanziVertical': '直排',
+  'ctl.hanziVerticalHint': '從右向左按欄排版，拼音注在格右側',
   'ctl.pinyin': '拼音',
   'ctl.text': '文字',
   'ctl.gridSize': '格子大小',

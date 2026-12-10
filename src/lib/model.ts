@@ -48,8 +48,12 @@ export interface GridModel {
   cellW: number;
   rowH: number;
   pinyinH: number;
+  /** 竖排时格子右侧拼音条的宽度；0 表示不显示拼音。 */
+  pinyinW: number;
   charPx: number;
   cols: number;
+  /** 竖排：每页的「row」实际是一列，列从右向左排列。 */
+  vertical: boolean;
   pages: GridPageModel[];
 }
 
@@ -258,9 +262,80 @@ function gridModel(layout: GridLayout, rows: GridRowModel[]): GridModel {
     cellW: layout.cellW,
     rowH: layout.rowH,
     pinyinH: layout.pinyinH,
+    pinyinW: 0,
     charPx: layout.charPx,
     cols: layout.cols,
+    vertical: false,
     pages: paginate(rows, layout.rowsPerPage, blank).map((pageRows) => ({ rows: pageRows })),
+  };
+}
+
+interface VerticalGridLayout {
+  metrics: Metrics;
+  /** 每页容纳的列数（有拼音时为「格 + 拼音条」的对数）。 */
+  cols: number;
+  /** 正方形格子的边长。 */
+  cellW: number;
+  /** 格子右侧拼音条的宽度；0 表示不显示拼音。 */
+  pinyinW: number;
+  /** 每列容纳的字数。 */
+  rowsPerCol: number;
+  charPx: number;
+}
+
+/** 拼音条相对格子宽度的比例，与横排拼音区一致。 */
+const VERTICAL_PINYIN_RATIO = 0.42;
+
+/** Geometry for vertical (top-to-bottom, right-to-left) grid sheets. */
+function verticalGridLayout(
+  settings: SheetSettings,
+  showPinyin: boolean,
+): VerticalGridLayout {
+  const metrics = metricsFor(settings);
+  const nominal = Math.max(12, settings.gridSize);
+  let cols: number;
+  let cellW: number;
+  let pinyinW = 0;
+
+  if (showPinyin) {
+    cols = Math.max(1, Math.floor(metrics.contentW / (nominal * (1 + VERTICAL_PINYIN_RATIO))));
+    const pairW = metrics.contentW / cols;
+    cellW = pairW / (1 + VERTICAL_PINYIN_RATIO);
+    pinyinW = pairW - cellW;
+  } else {
+    cols = Math.max(1, Math.floor(metrics.contentW / nominal));
+    cellW = metrics.contentW / cols;
+  }
+
+  const rowsPerCol = Math.max(1, Math.floor(metrics.contentH / cellW));
+  const charPx = cellW * (settings.fontSize / 100) * 0.9;
+  return { metrics, cols, cellW, pinyinW, rowsPerCol, charPx };
+}
+
+function emptyCell(): CellModel {
+  return { text: '', pinyin: '', model: false };
+}
+
+function blankColumn(rows: number): GridRowModel {
+  return { cells: Array.from({ length: rows }, () => emptyCell()) };
+}
+
+/** Turn columns of cells into pages with the vertical geometry. */
+function verticalGridModel(layout: VerticalGridLayout, columns: GridRowModel[]): GridModel {
+  const blank = () => blankColumn(layout.rowsPerCol);
+  return {
+    kind: 'grid',
+    metrics: layout.metrics,
+    cellW: layout.cellW,
+    rowH: layout.cellW,
+    pinyinH: 0,
+    pinyinW: layout.pinyinW,
+    charPx: layout.charPx,
+    cols: layout.cols,
+    vertical: true,
+    pages: paginate(columns, layout.cols, blank).map((pageColumns) => ({
+      rows: pageColumns,
+    })),
   };
 }
 
@@ -309,11 +384,112 @@ function fourLineModel(
   };
 }
 
+type VerticalGridType = 'hanzi' | 'hanziParagraph' | 'hanziWords' | 'dictation';
+
+function isVerticalGridType(type: SheetType): type is VerticalGridType {
+  return (
+    type === 'hanzi' ||
+    type === 'hanziParagraph' ||
+    type === 'hanziWords' ||
+    type === 'dictation'
+  );
+}
+
+/**
+ * 竖排汉字帖：文字从右向左、按列自上而下流动。
+ * - 段落：按每列容量顺排；
+ * - 汉字帖：每个输入行占一列，循环铺满；
+ * - 组词帖：每个条目占一列，条目内的「生字 + 词语」纵向重复；
+ * - 看拼音写词语：每行占一列，拼音注在格子右侧。
+ */
+function buildVerticalGridModel(
+  type: VerticalGridType,
+  settings: SheetSettings,
+  content: string,
+): GridModel {
+  const showPinyin = type !== 'hanziParagraph' && settings.showPinyin;
+  const layout = verticalGridLayout(settings, showPinyin);
+  const { rowsPerCol } = layout;
+  const columns: GridRowModel[] = [];
+
+  if (type === 'hanziParagraph') {
+    const all = Array.from(content.replace(/\s+/g, ''));
+    if (all.length === 0) {
+      columns.push(blankColumn(rowsPerCol));
+    } else {
+      for (let i = 0; i < all.length; i += rowsPerCol) {
+        const cells: CellModel[] = all.slice(i, i + rowsPerCol).map((ch) => ({
+          text: ch,
+          pinyin: '',
+          model: false,
+        }));
+        while (cells.length < rowsPerCol) cells.push(emptyCell());
+        columns.push({ cells });
+      }
+    }
+  } else if (type === 'hanziWords') {
+    const entries = parseWordEntries(content);
+    if (entries.length === 0) {
+      columns.push(blankColumn(rowsPerCol));
+    } else {
+      const wordSlots = Math.max(1, ...entries.map((entry) => entry.words.length));
+      const groupW = 1 + wordSlots;
+      const groupsPerColumn = Math.max(1, Math.floor(rowsPerCol / groupW));
+      for (const entry of entries) {
+        const cells: CellModel[] = [];
+        for (let i = 0; i < groupsPerColumn; i += 1) {
+          cells.push(...wordGroupCells(entry, i === 0, showPinyin, wordSlots));
+        }
+        while (cells.length < rowsPerCol) cells.push(emptyCell());
+        columns.push({ cells: cells.slice(0, rowsPerCol) });
+      }
+    }
+  } else if (type === 'dictation') {
+    for (const line of content.split('\n')) {
+      const chars = Array.from(line.trim()).filter((ch) => ch.trim() !== '');
+      if (chars.length === 0) continue;
+      const cells: CellModel[] = chars.slice(0, rowsPerCol).map((ch) => ({
+        text: '',
+        pinyin: showPinyin ? pinyinOf(ch) : '',
+        model: false,
+      }));
+      while (cells.length < rowsPerCol) cells.push(emptyCell());
+      columns.push({ cells });
+    }
+    if (columns.length === 0) columns.push(blankColumn(rowsPerCol));
+  } else {
+    const lines = content
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      const tokens = Array.from(line).filter((t) => t !== ' ' && t !== '\t');
+      if (tokens.length === 0) continue;
+      const cells: CellModel[] = [];
+      for (let i = 0; i < rowsPerCol; i += 1) {
+        const token = tokens[i % tokens.length];
+        cells.push({
+          text: token,
+          pinyin: showPinyin ? pinyinOf(token) : '',
+          model: i < tokens.length,
+        });
+      }
+      columns.push({ cells });
+    }
+    if (columns.length === 0) columns.push(blankColumn(rowsPerCol));
+  }
+
+  return verticalGridModel(layout, columns);
+}
+
 function buildGridModel(
   type: SheetType,
   settings: SheetSettings,
   content: string,
 ): GridModel {
+  if (settings.hanziVertical && isVerticalGridType(type)) {
+    return buildVerticalGridModel(type, settings, content);
+  }
   if (type === 'hanziWords') return buildWordGridModel(settings, content);
   if (type === 'dictation') return buildDictationModel(settings, content);
   if (type === 'blank') return buildBlankModel(settings);
@@ -432,6 +608,11 @@ function buildBlankModel(settings: SheetSettings): GridModel {
 
 const WORD_SLOTS_MAX = 3;
 
+interface WordEntry {
+  head: string;
+  words: string[];
+}
+
 function pinyinLabel(text: string): string {
   const parts = Array.from(text)
     .map((char) => pinyinOf(char))
@@ -439,16 +620,8 @@ function pinyinLabel(text: string): string {
   return parts.join(' ');
 }
 
-/**
- * 生字组词帖：每行一个「生字 + 词语」条目，条目在整行重复铺满。
- * 首组生字用墨色，其余组和词语用描红色，形成「看一个、描一串」的节奏。
- */
-function buildWordGridModel(settings: SheetSettings, content: string): GridModel {
-  const showPinyin = settings.showPinyin;
-  const layout = gridLayout(settings, showPinyin);
-  const { cols } = layout;
-
-  const entries = content
+function parseWordEntries(content: string): WordEntry[] {
+  return content
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
@@ -460,30 +633,50 @@ function buildWordGridModel(settings: SheetSettings, content: string): GridModel
       };
     })
     .filter((entry) => entry.head.length > 0);
+}
 
+/** One 「生字 + 词语」 group; `first` marks the model group in ink. */
+function wordGroupCells(
+  entry: WordEntry,
+  first: boolean,
+  showPinyin: boolean,
+  wordSlots: number,
+): CellModel[] {
+  const cells: CellModel[] = [
+    {
+      text: entry.head,
+      pinyin: showPinyin ? pinyinLabel(entry.head) : '',
+      model: first,
+      role: 'char',
+    },
+  ];
+  for (let i = 0; i < wordSlots; i += 1) {
+    cells.push({
+      text: entry.words[i] ?? '',
+      pinyin: '',
+      model: false,
+      role: 'word',
+    });
+  }
+  return cells;
+}
+
+/**
+ * 生字组词帖：每行一个「生字 + 词语」条目，条目在整行重复铺满。
+ * 首组生字用墨色，其余组和词语用描红色，形成「看一个、描一串」的节奏。
+ */
+function buildWordGridModel(settings: SheetSettings, content: string): GridModel {
+  const showPinyin = settings.showPinyin;
+  const layout = gridLayout(settings, showPinyin);
+  const { cols } = layout;
+
+  const entries = parseWordEntries(content);
   const wordSlots = Math.max(1, ...entries.map((entry) => entry.words.length));
   const groupW = 1 + wordSlots;
   const groupsPerRow = Math.max(1, Math.floor(cols / groupW));
 
-  const makeGroup = (entry: (typeof entries)[number], first: boolean): CellModel[] => {
-    const cells: CellModel[] = [
-      {
-        text: entry.head,
-        pinyin: showPinyin ? pinyinLabel(entry.head) : '',
-        model: first,
-        role: 'char',
-      },
-    ];
-    for (let i = 0; i < wordSlots; i += 1) {
-      cells.push({
-        text: entry.words[i] ?? '',
-        pinyin: '',
-        model: false,
-        role: 'word',
-      });
-    }
-    return cells;
-  };
+  const makeGroup = (entry: WordEntry, first: boolean): CellModel[] =>
+    wordGroupCells(entry, first, showPinyin, wordSlots);
 
   const blank = () => blankRow(cols);
   const rows: GridRowModel[] = entries.length

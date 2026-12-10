@@ -229,6 +229,8 @@ const ja: Record<I18nKey, string> = {
   'ctl.offset': '上下オフセット',
   'ctl.offsetX': '左右オフセット',
   'ctl.fontWeight': '太さ',
+  'ctl.hanziVertical': '縦書き',
+  'ctl.hanziVerticalHint': '右から左へ縦に組み、ピンインは各マスの右側に表示します',
   'ctl.pinyin': 'ピンイン',
   'ctl.text': 'テキスト',
   'ctl.gridSize': 'マスの大きさ',
