@@ -58,13 +58,17 @@ export default function App() {
     );
   }, []);
 
-  // 跳过首次渲染，只统计用户主动切换字帖类型的行为。
+  // 跳过首次渲染，只统计用户主动切换字帖类型的行为；
+  // 同一次运行内每种字帖只报一次，避免反复切换刷爆事件额度。
   const firstSheet = useRef(true);
+  const seenSheets = useRef(new Set<string>());
   useEffect(() => {
     if (firstSheet.current) {
       firstSheet.current = false;
       return;
     }
+    if (seenSheets.current.has(activeType)) return;
+    seenSheets.current.add(activeType);
     track('sheet_selected', { sheet: activeType });
   }, [activeType]);
 
