@@ -15,6 +15,13 @@ publish:
   owner: niyongsheng
   repo: CopyCraft
 
+# Use electron-builder's static AppImage runtime (AppImage/type2-runtime
+# 20251108, static-pie) instead of the legacy FUSE2 runtime, which needs
+# libfuse.so.2 from the host — missing by default on Ubuntu 24.04+, Arch and
+# Fedora. v26 labels this toolset beta; v27 makes a static runtime the default.
+toolsets:
+  appimage: "1.0.3"
+
 directories:
   output: release
   buildResources: build
