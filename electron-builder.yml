@@ -3,6 +3,11 @@ productName: CopyCraft
 copyright: Copyright © 2026 CopyCraft
 artifactName: CopyCraft-${version}-${os}-${arch}.${ext}
 
+# AppImageUpdate metadata: the beforePack hook embeds the `.upd_info`
+# section into the AppImage runtime and points electron-builder at a patched
+# private toolset copy. The matching .zsync is published by release.yml.
+beforePack: ./scripts/embed-appimage-update-info.cjs
+
 # Enables electron-updater: electron-builder writes app-update.yml into the
 # package and latest.yml / latest-mac.yml next to the installers.
 publish:
@@ -95,6 +100,11 @@ nsis:
 
 portable:
   artifactName: CopyCraft-Portable-${version}-${arch}.${ext}
+
+appImage:
+  # All AppImages are for Linux, so the platform name is omitted. The
+  # AppImageUpdate update information matches future versions with `*`.
+  artifactName: CopyCraft-${version}-${arch}.${ext}
 
 linux:
   icon: build/icon.png

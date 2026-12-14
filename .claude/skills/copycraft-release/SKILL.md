@@ -140,9 +140,11 @@ gh release view vX.Y.Z --json tagName,isDraft,isPrerelease,publishedAt,assets \
 - macOS：`CopyCraft-X.Y.Z-mac-arm64.pkg`、`CopyCraft-X.Y.Z-mac-x64.pkg`
 - macOS：`CopyCraft-X.Y.Z-mac-arm64.zip`、`CopyCraft-X.Y.Z-mac-x64.zip`
 - Windows：`CopyCraft-Setup-X.Y.Z-x64.exe`、`CopyCraft-Portable-X.Y.Z-x64.exe`
-- Linux：`CopyCraft-X.Y.Z-linux-x86_64.AppImage`、`CopyCraft-X.Y.Z-linux-amd64.deb`
+- Linux：`CopyCraft-X.Y.Z-x86_64.AppImage`、`CopyCraft-X.Y.Z-x86_64.AppImage.zsync`、`CopyCraft-X.Y.Z-linux-amd64.deb`
 - 自动更新元数据：`latest.yml`（Windows）、`latest-mac.yml`（macOS）、`latest-linux.yml`（Linux）
 - 如生成的 `*.blockmap` 文件
+
+AppImage 内嵌 `gh-releases-zsync|niyongsheng|CopyCraft|latest|CopyCraft-*-x86_64.AppImage.zsync` 更新信息（由 `scripts/embed-appimage-update-info.cjs` 在打包前写入 runtime），因此 AppImageUpdate / Gear Lever 可以按 `latest` 自动更新；`.zsync` 由 `publish` job 生成并随 Release 上传。
 
 确认更新元数据已上传：
 
