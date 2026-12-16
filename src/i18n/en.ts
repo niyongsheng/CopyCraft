@@ -326,7 +326,7 @@ const en: Record<I18nKey, string> = {
   'settings.activation': 'Activation',
   'settings.privacy': 'Privacy',
   'settings.analytics': 'Anonymous usage statistics',
-  'settings.analyticsDesktopHint': 'Only feature usage and export results are reported — never worksheet content, names, machine fingerprints or activation codes.',
+  'settings.analyticsDesktopHint': 'Only app launches and successful exports are reported — never worksheet content, names, machine fingerprints or activation codes.',
   'settings.analyticsWebHint': 'Only print and download events are counted — never worksheet content or personal information.',
   'settings.analyticsNote': 'Statistics are sent anonymously via Aptabase and can be turned off at any time.',
   'settings.viewPrivacy': 'View privacy policy',

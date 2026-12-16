@@ -326,7 +326,7 @@ const zhTW: Record<I18nKey, string> = {
   'settings.activation': '啟用',
   'settings.privacy': '隱私',
   'settings.analytics': '匿名使用統計',
-  'settings.analyticsDesktopHint': '僅回報功能使用與匯出結果，不包含字帖內容、姓名、機器指紋或啟用碼。',
+  'settings.analyticsDesktopHint': '僅回報應用程式啟動與成功匯出事件，不包含字帖內容、姓名、機器指紋或啟用碼。',
   'settings.analyticsWebHint': '僅統計列印或下載事件，不包含字帖內容或個人資訊。',
   'settings.analyticsNote': '統計透過 Aptabase 匿名傳送，可隨時關閉。',
   'settings.viewPrivacy': '查看隱私權政策',

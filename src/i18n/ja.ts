@@ -326,7 +326,7 @@ const ja: Record<I18nKey, string> = {
   'settings.activation': 'ライセンス認証',
   'settings.privacy': 'プライバシー',
   'settings.analytics': '匿名利用統計',
-  'settings.analyticsDesktopHint': '機能の利用状況と書き出し結果のみを送信します。練習帳の内容、氏名、マシン指紋、認証コードは含まれません。',
+  'settings.analyticsDesktopHint': 'アプリの起動と成功した書き出しのみを送信します。練習帳の内容、氏名、マシン指紋、認証コードは含まれません。',
   'settings.analyticsWebHint': '印刷とダウンロードのイベントのみを集計します。練習帳の内容や個人情報は含まれません。',
   'settings.analyticsNote': '統計は Aptabase を通じて匿名で送信され、いつでもオフにできます。',
   'settings.viewPrivacy': 'プライバシーポリシーを表示',

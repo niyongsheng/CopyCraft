@@ -5,7 +5,8 @@
  *
  * - 仅在打包后的桌面版上报；`npm run dev:desktop` / `electron .` 等开发运行不发送。
  * - 用户可在「设置 → 隐私」关闭；偏好写入 userData/analytics.json，主进程统一把关。
- * - 只上报事件名、版本、平台、导出结果等，不包含字帖内容、姓名、机器指纹或激活码。
+ * - 事件已精简到最低：仅 `app_started`（每次运行 1 次）与成功导出/打印
+ *   （`export` result=saved）；不包含字帖内容、姓名、机器指纹或激活码。
  * - Aptabase SDK 本身不自动采集事件，只有显式 trackEvent 才会发送。
  * - `initialize` 必须在 app ready 之前调用（SDK 的硬性要求），本模块在 main 顶部创建。
  */

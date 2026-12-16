@@ -14,7 +14,6 @@ import {
   type I18nKey,
 } from '../i18n';
 import { useT } from '../i18n/useT';
-import { track } from '../lib/analytics';
 import { copyText } from '../lib/clipboard';
 import {
   GRADE_ORDER,
@@ -115,7 +114,6 @@ export function PresetDialog() {
   if (!open) return null;
 
   const onUse = (preset: Preset) => {
-    track('preset_used', { preset: preset.id, category: preset.category });
     if (isWorkbookPreset(preset)) applyWorkbook(preset);
     else applyPreset(preset);
   };
@@ -124,7 +122,6 @@ export function PresetDialog() {
     const ok = await copyText(presetShareUrl(preset.id));
     if (ok) {
       setCopiedId(preset.id);
-      track('preset_shared', { preset: preset.id, category: preset.category });
     }
   };
 

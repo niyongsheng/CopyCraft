@@ -327,7 +327,7 @@ const zhCN = {
   'settings.activation': '激活',
   'settings.privacy': '隐私',
   'settings.analytics': '匿名使用统计',
-  'settings.analyticsDesktopHint': '仅上报功能使用与导出结果，不包含字帖内容、姓名、机器指纹或激活码。',
+  'settings.analyticsDesktopHint': '仅上报应用启动与成功导出事件，不包含字帖内容、姓名、机器指纹或激活码。',
   'settings.analyticsWebHint': '仅统计打印或下载事件，不包含字帖内容或个人信息。',
   'settings.analyticsNote': '统计通过 Aptabase 匿名发送，可在任何时候关闭。',
   'settings.viewPrivacy': '查看隐私政策',

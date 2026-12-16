@@ -326,7 +326,7 @@ const ko: Record<I18nKey, string> = {
   'settings.activation': '라이선스 활성화',
   'settings.privacy': '개인정보',
   'settings.analytics': '익명 사용 통계',
-  'settings.analyticsDesktopHint': '기능 사용과 내보내기 결과만 전송하며 연습장 내용, 이름, 기기 지문, 활성화 코드는 포함하지 않습니다.',
+  'settings.analyticsDesktopHint': '앱 실행과 성공한 내보내기 이벤트만 전송하며 연습장 내용, 이름, 기기 지문, 활성화 코드는 포함하지 않습니다.',
   'settings.analyticsWebHint': '인쇄와 다운로드 이벤트만 집계하며 연습장 내용이나 개인정보는 포함하지 않습니다.',
   'settings.analyticsNote': '통계는 Aptabase를 통해 익명으로 전송되며 언제든 끌 수 있습니다.',
   'settings.viewPrivacy': '개인정보 처리방침 보기',

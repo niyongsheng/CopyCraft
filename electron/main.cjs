@@ -246,24 +246,17 @@ function notifyLicenseChanged(win) {
 /** 导出前门禁：返回 null 表示放行，否则返回可直接回传前端的失败结果。 */
 function exportGate(format) {
   if (!licenseManager) {
-    analytics?.track('export', { format, result: 'blocked', reason: 'license_unavailable' });
     return { saved: false, error: t('error.licenseUnavailable') };
   }
   try {
     const gate = licenseManager.checkExport();
     if (gate.allowed) return null;
-    analytics?.track('export', {
-      format,
-      result: 'blocked',
-      reason: gate.reason ?? 'unknown',
-    });
     return {
       saved: false,
       needActivation: true,
       error: t('msg.trialBlocked'),
     };
   } catch (error) {
-    analytics?.track('export', { format, result: 'failed', stage: 'license' });
     return {
       saved: false,
       error: t('error.licenseReadFailed', { error: errorMessage(error) }),
@@ -545,7 +538,6 @@ async function exportPdf(win) {
       properties: ['createDirectory', 'showOverwriteConfirmation'],
     });
     if (canceled || !filePath) {
-      analytics?.track('export', { format: 'pdf', result: 'canceled' });
       return { canceled: true, saved: false };
     }
 
@@ -561,7 +553,6 @@ async function exportPdf(win) {
     analytics?.track('export', { format: 'pdf', result: 'saved' });
     return { saved: true, path: filePath };
   } catch (error) {
-    analytics?.track('export', { format: 'pdf', result: 'failed', stage: 'export' });
     return {
       saved: false,
       error: errorMessage(error),
@@ -617,11 +608,6 @@ async function printSheet(win) {
             return;
           }
           const canceled = failureReason === 'cancelled' || failureReason === 'canceled';
-          analytics?.track('export', {
-            format: 'print',
-            result: canceled ? 'canceled' : 'failed',
-            ...(canceled ? {} : { reason: failureReason ?? 'unknown' }),
-          });
           resolve({
             printed: false,
             canceled,
@@ -631,7 +617,6 @@ async function printSheet(win) {
       );
     });
   } catch (error) {
-    analytics?.track('export', { format: 'print', result: 'failed', stage: 'print' });
     return {
       printed: false,
       error: errorMessage(error),
@@ -780,12 +765,7 @@ ipcMain.handle('license-activate', (_event, code) => {
   if (!licenseManager) {
     return { ok: false, error: t('error.licenseUnavailableShort') };
   }
-  const result = licenseManager.activate(code);
-  analytics?.track('activation', {
-    result: result.ok ? 'success' : 'failed',
-    reason: result.ok ? 'none' : result.code ?? 'unknown',
-  });
-  return result;
+  return licenseManager.activate(code);
 });
 
 ipcMain.handle('analytics-get', () => {
@@ -808,12 +788,6 @@ ipcMain.handle('save-file', async (event, payload) => {
   }
 
   const format = kind === 'docx' ? 'docx' : 'file';
-  const trackExportResult = (result) =>
-    analytics?.track('export', {
-      format,
-      result,
-      ...(Number.isFinite(pages) ? { pages } : {}),
-    });
 
   const blocked = exportGate(format);
   if (blocked) return blocked;
@@ -828,17 +802,19 @@ ipcMain.handle('save-file', async (event, payload) => {
     properties: ['createDirectory', 'showOverwriteConfirmation'],
   });
   if (canceled || !filePath) {
-    trackExportResult('canceled');
     return { canceled: true, saved: false };
   }
 
   try {
     await fsp.writeFile(filePath, Buffer.from(data));
     recordExport(win);
-    trackExportResult('saved');
+    analytics?.track('export', {
+      format,
+      result: 'saved',
+      ...(Number.isFinite(pages) ? { pages } : {}),
+    });
     return { saved: true, path: filePath };
   } catch (error) {
-    trackExportResult('failed');
     return {
       saved: false,
       error: errorMessage(error),
@@ -850,27 +826,15 @@ ipcMain.handle('check-updates', async () => {
   if (autoUpdateEnabled) {
     try {
       const result = await autoUpdater.checkForUpdates();
-      analytics?.track('update_check', { result: 'ok' });
       return {
         latest: result?.updateInfo?.version ?? null,
         url: RELEASES_URL,
       };
     } catch (error) {
-      analytics?.track('update_check', { result: 'error', stage: 'auto-updater' });
       return { latest: null, url: RELEASES_URL, error: errorMessage(error) };
     }
   }
-  const result = await fetchLatestRelease();
-  if (result.status) {
-    analytics?.track('update_check', { result: 'error', status: result.status });
-  } else if (result.networkError) {
-    analytics?.track('update_check', { result: 'error', stage: 'network' });
-  } else if (result.notFound) {
-    analytics?.track('update_check', { result: 'no_release' });
-  } else {
-    analytics?.track('update_check', { result: 'ok' });
-  }
-  const { latest, url, error } = result;
+  const { latest, url, error } = await fetchLatestRelease();
   return error ? { latest, url, error } : { latest, url };
 });
 

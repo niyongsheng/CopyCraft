@@ -112,19 +112,13 @@ export function SheetStage() {
   };
 
   /** 导出前向主进程确认试用 / 激活状态；受限时直接打开设置引导激活。 */
-  const ensureCanExport = async (format: 'pdf' | 'docx' | 'print'): Promise<boolean> => {
+  const ensureCanExport = async (): Promise<boolean> => {
     if (!isDesktop()) return true;
     try {
       const result = await useLicense.getState().check();
       if (result.allowed) return true;
-      track('export', {
-        format,
-        result: 'blocked',
-        reason: result.reason ?? 'unknown',
-      });
       setToast(result.error ?? t('toast.trialBlockedExport'));
     } catch (error) {
-      track('export', { format, result: 'failed', stage: 'license_check' });
       setToast(
         t('toast.licenseReadFailed', {
           error: error instanceof Error ? error.message : String(error),
@@ -168,7 +162,7 @@ export function SheetStage() {
 
   const exportPdf = async () => {
     if (exportKind) return;
-    if (!(await ensureCanExport('pdf'))) return;
+    if (!(await ensureCanExport())) return;
     setExportMenu(false);
     setExportKind('pdf');
     const desktop = window.desktop;
@@ -232,7 +226,7 @@ export function SheetStage() {
 
   const exportDocx = async () => {
     if (exportKind) return;
-    if (!(await ensureCanExport('docx'))) return;
+    if (!(await ensureCanExport())) return;
     setExportMenu(false);
     setExportKind('docx');
     setToast(t('toast.wordGenerating'));

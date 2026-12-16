@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Inspector } from './components/Inspector';
 import { PresetDialog } from './components/PresetDialog';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -7,7 +7,7 @@ import { Stage } from './components/Stage';
 import { TitleBar } from './components/TitleBar';
 import { setActiveLanguage } from './i18n';
 import { useT } from './i18n/useT';
-import { initAnalytics, track } from './lib/analytics';
+import { initAnalytics } from './lib/analytics';
 import { isWorkbookPreset, presetById } from './lib/presets';
 import { isNarrowViewport } from './lib/viewport';
 import { useApp } from './store/useApp';
@@ -27,8 +27,6 @@ export default function App() {
   const setInspector = useApp((s) => s.setInspector);
   const theme = useApp((s) => s.theme);
   const settingsOpen = useApp((s) => s.settingsOpen);
-  const activeType = useApp((s) => s.activeType);
-  const activeTool = useApp((s) => s.activeTool);
 
   useEffect(() => {
     void initAnalytics();
@@ -49,36 +47,7 @@ export default function App() {
     } catch {
       /* file:// 等环境可能不允许改写地址，忽略即可。 */
     }
-    void initAnalytics().then(() =>
-      track('preset_used', {
-        preset: preset.id,
-        category: preset.category,
-        source: 'link',
-      }),
-    );
   }, []);
-
-  // 跳过首次渲染，只统计用户主动切换字帖类型的行为；
-  // 同一次运行内每种字帖只报一次，避免反复切换刷爆事件额度。
-  const firstSheet = useRef(true);
-  const seenSheets = useRef(new Set<string>());
-  useEffect(() => {
-    if (firstSheet.current) {
-      firstSheet.current = false;
-      return;
-    }
-    if (seenSheets.current.has(activeType)) return;
-    seenSheets.current.add(activeType);
-    track('sheet_selected', { sheet: activeType });
-  }, [activeType]);
-
-  useEffect(() => {
-    if (activeTool) track('tool_opened', { tool: activeTool });
-  }, [activeTool]);
-
-  useEffect(() => {
-    if (settingsOpen) track('settings_opened');
-  }, [settingsOpen]);
 
   useEffect(() => {
     void useLicense.getState().refresh();
