@@ -14,7 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        # macos-latest moved to macOS 26 arm64, which is capacity-constrained
+        # (jobs queue for 15 minutes and get cancelled). macos-15-intel is the
+        # standard x64 macOS runner; it cross-builds both arm64 and x64 targets.
+        os: [macos-15-intel, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
