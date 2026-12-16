@@ -107,16 +107,32 @@ async function enumerateSystemFonts() {
   }
 
   if (isWin) {
-    const script =
-      'Add-Type -AssemblyName System.Drawing; ' +
-      '(New-Object System.Drawing.Text.InstalledFontCollection).Families | ' +
-      'ForEach-Object { $_.Name }';
+    // Windows PowerShell encodes redirected stdout with the OEM codepage (GBK
+    // on zh-CN), which garbles Chinese font names read as UTF-8. Write UTF-8
+    // bytes to stdout directly instead of going through the pipeline. Emit
+    // "<English name>\t<localized name>" like the macOS branch: the English
+    // name is what CSS resolves reliably, the localized name is shown in the UI.
+    const script = [
+      'Add-Type -AssemblyName System.Drawing;',
+      '$utf8 = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false;',
+      '$writer = New-Object -TypeName System.IO.StreamWriter -ArgumentList ([Console]::OpenStandardOutput()), $utf8;',
+      '(New-Object System.Drawing.Text.InstalledFontCollection).Families |',
+      "Where-Object { $_.Name -notlike '@*' } |",
+      'ForEach-Object {',
+      '$label = $_.Name;',
+      '$name = $label;',
+      'try { $english = $_.GetName(1033); if ($english) { $name = $english } } catch {}',
+      '$writer.WriteLine("$name`t$label");',
+      '};',
+      '$writer.Flush();',
+      '$writer.Dispose();',
+    ].join(' ');
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-      { timeout: 20000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+      { timeout: 20000, maxBuffer: 4 * 1024 * 1024, windowsHide: true, encoding: 'utf8' },
     );
-    return parseFontLines(stdout, false);
+    return parseFontLines(stdout, true);
   }
 
   const { stdout } = await execFileAsync('fc-list', [':', 'family'], {
