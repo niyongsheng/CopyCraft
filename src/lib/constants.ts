@@ -326,6 +326,7 @@ const baseSettings: SheetSettings = {
   showPinyin: true,
   showText: true,
   hanziVertical: false,
+  firstLineIndent: 0,
   showTitle: true,
   titleHeight: 65,
   nameStrokeOrder: true,

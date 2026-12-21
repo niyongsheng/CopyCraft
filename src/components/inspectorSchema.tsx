@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  AlignLeft,
   Brush,
   Calculator,
   Clock3,
@@ -61,6 +62,7 @@ type ControlDef =
       max: number;
       step?: number;
       unit?: string;
+      unitKey?: I18nKey;
       hidden?: When;
     }
   | {
@@ -448,6 +450,22 @@ const ENGLISH_WORD_CARD: CardDef = {
   ],
 };
 
+const PARAGRAPH_CARD: CardDef = {
+  label: 'card.paragraph',
+  icon: AlignLeft,
+  controls: [
+    {
+      kind: 'slider',
+      key: 'firstLineIndent',
+      label: 'ctl.firstLineIndent',
+      min: 0,
+      max: 4,
+      unitKey: 'ctl.firstLineIndentUnit',
+    },
+    { kind: 'note', text: 'ctl.firstLineIndentHint' },
+  ],
+};
+
 function mathCard(meta: SheetMeta): CardDef {
   const isTimesTable = meta.id === 'multiplication' || meta.id === 'division';
   return {
@@ -492,6 +510,7 @@ export function inspectorCards(meta: SheetMeta): CardDef[] {
     ...(meta.kind === 'abacus' ? [ABACUS_CARD] : []),
     ...(meta.kind === 'poem' ? [POEM_CARD] : []),
     ...(meta.id === 'englishWords' ? [ENGLISH_WORD_CARD] : []),
+    ...(meta.kind === 'gridFlow' || meta.kind === 'fourlineFlow' ? [PARAGRAPH_CARD] : []),
     ...(meta.kind === 'clock' ? [CLOCK_CARD] : []),
     ...(meta.kind === 'pen' ? [PEN_CARD] : []),
     LAYOUT_CARD,
@@ -574,7 +593,7 @@ function ControlRow({
           min={control.min}
           max={control.max}
           step={control.step}
-          unit={control.unit}
+          unit={control.unitKey ? t(control.unitKey) : control.unit}
           value={settings[control.key]}
           onChange={(value) => onChange(control.key, value)}
         />

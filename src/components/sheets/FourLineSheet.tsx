@@ -46,6 +46,7 @@ export function FourLineSheet({
                       fontSize: model.charPx,
                       fontWeight: settings.fontWeight,
                       columnGap: model.gap,
+                      paddingLeft: 4 + (row.indent ?? 0),
                       transform: `translate(${settings.offsetX * 0.5}px, ${settings.offset * 0.5}px)`,
                     }}
                   >

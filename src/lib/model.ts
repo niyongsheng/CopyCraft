@@ -86,6 +86,8 @@ export interface FourLineRowModel {
   paragraph: boolean;
   empty: boolean;
   meaning?: string;
+  /** 段落首行的缩进宽度（px），其余行省略。 */
+  indent?: number;
 }
 
 export interface FourLinePageModel {
@@ -395,6 +397,22 @@ function isVerticalGridType(type: SheetType): type is VerticalGridType {
   );
 }
 
+/** 首行缩进可调范围（格 / 字符）；0 表示关闭。 */
+const PARAGRAPH_INDENT_MAX = 4;
+
+function paragraphIndentOf(settings: SheetSettings): number {
+  const value = Math.round(Number(settings.firstLineIndent) || 0);
+  return Math.max(0, Math.min(PARAGRAPH_INDENT_MAX, value));
+}
+
+/** 汉字段落：每行一段，段内空白按原逻辑全部忽略。 */
+function hanziParagraphs(content: string): string[] {
+  return content
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ''))
+    .filter(Boolean);
+}
+
 /**
  * 竖排汉字帖：文字从右向左、按列自上而下流动。
  * - 段落：按每列容量顺排；
@@ -413,16 +431,26 @@ function buildVerticalGridModel(
   const columns: GridRowModel[] = [];
 
   if (type === 'hanziParagraph') {
-    const all = Array.from(content.replace(/\s+/g, ''));
-    if (all.length === 0) {
+    const paragraphs = hanziParagraphs(content);
+    if (paragraphs.length === 0) {
       columns.push(blankColumn(rowsPerCol));
     } else {
-      for (let i = 0; i < all.length; i += rowsPerCol) {
-        const cells: CellModel[] = all.slice(i, i + rowsPerCol).map((ch) => ({
-          text: ch,
-          pinyin: '',
-          model: false,
-        }));
+      // Build the whole cell stream first (with per-paragraph indent), then
+      // chunk by column. When indenting, each paragraph starts a fresh column
+      // so the two blank cells sit at the top of the column.
+      const stream: CellModel[] = [];
+      const indent = paragraphIndentOf(settings);
+      for (const para of paragraphs) {
+        if (indent > 0) {
+          while (stream.length % rowsPerCol !== 0) stream.push(emptyCell());
+          for (let i = 0; i < indent; i += 1) stream.push(emptyCell());
+        }
+        for (const ch of Array.from(para)) {
+          stream.push({ text: ch, pinyin: '', model: false });
+        }
+      }
+      for (let i = 0; i < stream.length; i += rowsPerCol) {
+        const cells = stream.slice(i, i + rowsPerCol);
         while (cells.length < rowsPerCol) cells.push(emptyCell());
         columns.push({ cells });
       }
@@ -503,17 +531,28 @@ function buildGridModel(
   const rows: GridRowModel[] = [];
 
   if (paragraph) {
-    const all = Array.from(content.replace(/\s+/g, ''));
-    if (all.length === 0) {
+    const paragraphs = hanziParagraphs(content);
+    if (paragraphs.length === 0) {
       rows.push(blank());
     } else {
-      for (let i = 0; i < all.length; i += cols) {
-        const slice = all.slice(i, i + cols);
-        const cells: CellModel[] = slice.map((ch) => ({
-          text: ch,
-          pinyin: pinyinOf(ch),
-          model: false,
-        }));
+      const stream: CellModel[] = [];
+      const indent = paragraphIndentOf(settings);
+      for (const para of paragraphs) {
+        if (indent > 0) {
+          // 每段另起一行：先把上一段最后一行补满空格。
+          while (stream.length % cols !== 0) {
+            stream.push({ text: '', pinyin: '', model: false });
+          }
+          for (let i = 0; i < indent; i += 1) {
+            stream.push({ text: '', pinyin: '', model: false });
+          }
+        }
+        for (const ch of Array.from(para)) {
+          stream.push({ text: ch, pinyin: pinyinOf(ch), model: false });
+        }
+      }
+      for (let i = 0; i < stream.length; i += cols) {
+        const cells = stream.slice(i, i + cols);
         while (cells.length < cols) cells.push({ text: '', pinyin: '', model: false });
         rows.push({ cells });
       }
@@ -807,7 +846,12 @@ function buildNameStrokeModel(
   };
 }
 
-function breakParagraph(text: string, maxWidth: number, font: string): string[] {
+function breakParagraph(
+  text: string,
+  maxWidth: number,
+  font: string,
+  firstLineIndent = 0,
+): string[] {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return [];
   const words = clean.split(' ');
@@ -815,15 +859,18 @@ function breakParagraph(text: string, maxWidth: number, font: string): string[] 
   const lines: string[] = [];
   let current = '';
   let currentWidth = 0;
+  // 首行要扣掉缩进宽度，后续行用满宽。
+  const lineLimit = () =>
+    lines.length === 0 ? Math.max(1, maxWidth - firstLineIndent) : maxWidth;
 
   for (const word of words) {
     const wordWidth = measureText(word, font);
     if (!current) {
-      if (wordWidth > maxWidth) {
+      if (wordWidth > lineLimit()) {
         // extremely long single word — hard break
         let part = '';
         for (const ch of word) {
-          if (measureText(part + ch, font) > maxWidth && part) {
+          if (measureText(part + ch, font) > lineLimit() && part) {
             lines.push(part);
             part = ch;
           } else {
@@ -841,7 +888,7 @@ function breakParagraph(text: string, maxWidth: number, font: string): string[] 
     // Measure each word once and accumulate, instead of re-measuring the
     // whole line for every word (quadratic on long paragraphs).
     const candidateWidth = currentWidth + spaceWidth + wordWidth;
-    if (candidateWidth <= maxWidth) {
+    if (candidateWidth <= lineLimit()) {
       current = `${current} ${word}`;
       currentWidth = candidateWidth;
     } else {
@@ -894,9 +941,31 @@ function buildFourLineModel(
   const rows: FourLineRowModel[] = [];
 
   if (paragraph) {
-    const lines = breakParagraph(content, layout.metrics.contentW, fontCss);
-    for (const line of lines) {
-      rows.push({ text: line, repeatCount: 1, paragraph: true, empty: false });
+    const indentChars = paragraphIndentOf(settings);
+    if (indentChars > 0) {
+      // 开启缩进时，换行即分段：每段首行按字符数缩进并单独起行。
+      const indent = Math.round(layout.charPx * indentChars);
+      const paragraphs = content
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+      for (const para of paragraphs) {
+        const lines = breakParagraph(para, layout.metrics.contentW, fontCss, indent);
+        lines.forEach((line, index) => {
+          rows.push({
+            text: line,
+            repeatCount: 1,
+            paragraph: true,
+            empty: false,
+            ...(index === 0 ? { indent } : {}),
+          });
+        });
+      }
+    } else {
+      const lines = breakParagraph(content, layout.metrics.contentW, fontCss);
+      for (const line of lines) {
+        rows.push({ text: line, repeatCount: 1, paragraph: true, empty: false });
+      }
     }
   } else {
     for (const line of rawLines) {

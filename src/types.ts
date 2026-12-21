@@ -74,6 +74,8 @@ export interface SheetSettings {
   showText: boolean;
   /** 竖排：从右向左按列排版（仅部分汉字帖支持）。 */
   hanziVertical: boolean;
+  /** 段落帖：换行分段，每段首行缩进格数 / 字符数；0 表示关闭。 */
+  firstLineIndent: number;
   showTitle: boolean;
   titleHeight: number;
   /* name sheet */
